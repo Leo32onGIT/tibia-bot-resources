@@ -25,6 +25,9 @@
   --spawn-name: #e8e9ea;
   --claimant-rgb: 130, 140, 245;
   --claimant: rgb(var(--claimant-rgb));
+  /* bosses.css :root, the two it has that board.html does not. */
+  --high: #3ecf8e;
+  --gold: #f0c75e;
 }
 
 /* ---------------------------------------------------------- masthead */
@@ -58,12 +61,30 @@
   margin-left: auto; display: inline-flex; gap: 4px; padding: 3px;
   border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(255, 255, 255, 0.02);
 }
-.db-tabs > span {
-  display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 6px;
+.db-tabs > button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 14px; border-radius: 6px;
+  border: 0; background: none; cursor: pointer;
   font: 600 12.5px var(--mono); color: var(--muted);
 }
-.db-tabs > span.on { color: var(--text-strong); background: rgba(91, 140, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(91, 140, 255, 0.4); }
+.db-tabs > button:hover { color: var(--text); }
+.db-tabs > button.on { color: var(--text-strong); background: rgba(91, 140, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(91, 140, 255, 0.4); }
+.db-tabs > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .db-tabs .ic { font-size: 15px; }
+
+/* Which page is up. The world beside the server, and the count under it,
+   are each page's own: Bosses Due is per world, the board per server. */
+.db { position: relative; }
+.db[data-page="bosses"] #db-panel,
+.db[data-page="bosses"] #db-sub,
+.db:not([data-page="bosses"]) .db-bosses,
+.db:not([data-page="bosses"]) #db-bsub,
+.db:not([data-page="bosses"]) .db-wsw { display: none; }
+.db-brand .db-wsw {
+  display: inline-flex; align-items: center; gap: 6px; align-self: stretch;
+  margin: -5px -10px -5px 4px; padding: 0 9px; border-left: 1px solid var(--panel-border);
+}
+.db-wsw .wname { font: 500 13px var(--mono); color: var(--text); }
+.db-wsw .star-on { width: 14px; height: 14px; color: var(--gold); }
 
 /* ------------------------------------------------- panels and titles */
 .db-panel {
@@ -198,7 +219,10 @@
 @media (max-width: 720px) {
   .db-masthead { display: grid; grid-template-columns: minmax(0, max-content) 1fr; gap: 12px 8px; padding: 12px; }
   .db-tier { justify-self: center; opacity: 0.7; }
-  .db-tabs, .db-views { display: none; }
+  /* The real phone has a bar along the foot of the screen for this; in a
+     page the switch stays a row of its own, under the server. */
+  .db-tabs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
+  .db-views { display: none; }
   .db-panel-title .pt-end { flex-basis: 100%; margin: 4px 0 -2px; }
   .db-sbox { width: 100%; }
   .db-panel.view-rows .db-rows { display: none; }
@@ -549,4 +573,344 @@
   .db .foot-dur { flex: 1 1 auto; }
   .db .foot-dur .tank { width: auto; flex: 1; height: 40px; }
   .db .tank-in { font-size: 13px; }
+}
+
+/* =====================================================================
+   Bosses Due, from tibia-bot/src/main/resources/web/bosses.css.
+
+   Scoped under .db like everything above, with the real page's class
+   names kept, so a rule here can be found there by searching for it.
+   What the page leaves out (bosses.js says what, and why) has no rules
+   here either: the map, the loot, the side panel, the tile size slider.
+   ===================================================================== */
+
+/* ---- The list's bar: All or My Alerts, Suggested Checks, tiles | rows */
+.db .fpick, .db .froute {
+  display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 6px; background: none; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap;
+}
+.db .fpick { margin: -5px 0 -5px -6px; padding: 5px 6px; color: var(--muted); }
+.db .fpick:hover, .db .fpick[aria-expanded="true"] { background: rgba(255, 255, 255, 0.05); }
+.db .fpick .show-label { display: inline-flex; align-items: center; gap: 6px; }
+.db .fpick .ic, .db .froute .ic { font-size: 13px; }
+.db .fpick .show-label .ic { color: var(--accent); }
+.db .fpick .chev { font-size: 12px; color: var(--muted); transition: transform 0.15s ease; }
+.db .fpick[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.db .fcount { font-weight: 400; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.db .froute { margin-block: -5px; padding: 5px 9px; color: var(--muted); }
+.db .froute:hover { color: var(--text); }
+.db .froute[aria-pressed="true"] { color: var(--text-strong); background: rgba(91, 140, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(91, 140, 255, 0.4); }
+.db .froute[aria-pressed="true"] .ic { color: var(--accent); }
+.db .fpick:focus-visible, .db .froute:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The show menu. A child of .db rather than of the panel, whose rounded
+   corners clip whatever hangs out of it. */
+.db-menu {
+  position: absolute; z-index: 26; min-width: 220px; max-width: 320px;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); display: grid; gap: 2px;
+}
+.db-menu[hidden] { display: none; }
+.db-menu .mitem {
+  background: none; border: 0; color: var(--text); text-align: left; font: inherit; font-size: 12.5px; line-height: 1.35;
+  padding: 7px 8px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+}
+.db-menu .mitem:hover { background: rgba(255, 255, 255, 0.05); }
+.db-menu .mitem.on { background: rgba(91, 140, 255, 0.13); }
+.db-menu .mitem .ic { color: var(--muted); }
+.db-menu .mitem.on .ic { color: var(--accent); }
+.db-menu .mcount { margin-left: auto; padding-left: 12px; font: 11px var(--mono); color: var(--muted); }
+.db-menu .msep { height: 1px; margin: 4px 2px; background: var(--panel-border); }
+.db-menu .mcheck { align-items: flex-start; }
+.db-menu .mcheck.on { background: none; }
+.db-menu .mcheck.on:hover { background: rgba(255, 255, 255, 0.05); }
+.db-menu .cbox { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; margin-top: 1px; border: 1px solid #2a3142; border-radius: 4px; }
+.db-menu .mcheck.on .cbox { border-color: var(--gold); background: rgba(240, 199, 94, 0.18); color: var(--gold); }
+.db-menu .mcheck .cbox .ic { font-size: 12px; color: inherit; }
+.db-menu .mlines { display: grid; gap: 2px; }
+.db-menu .mlines small { color: var(--muted); font-size: 11.5px; }
+
+/* ---- One boss's words: its chance, its name, its status line ---- */
+.db .bemo { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+.db .bname { font: 600 13px var(--mono); color: var(--text-strong); }
+.db .xn { font: 12px var(--mono); color: var(--muted); }
+.db .pchip { font: 700 12px var(--mono); border-radius: 5px; padding: 2px 7px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.db .pchip.high { color: var(--high); background: rgba(62, 207, 142, 0.12); border: 1px solid rgba(62, 207, 142, 0.35); }
+.db .pchip.low { color: #ff8a8a; background: rgba(224, 86, 62, 0.12); border: 1px solid rgba(224, 86, 62, 0.4); }
+.db .pchip.none { color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border); }
+.db .pchip.unseen { color: var(--muted); border: 1px dashed var(--panel-border); font-weight: 400; }
+.db .pchip.mwc { color: #8fb0ff; background: rgba(91, 140, 255, 0.14); border: 1px solid rgba(91, 140, 255, 0.45); }
+.db .pchip.shut { color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px dashed var(--panel-border); }
+.db .pchip.found { color: var(--gold); background: rgba(240, 199, 94, 0.12); border: 1px solid rgba(240, 199, 94, 0.45); }
+.db .pchip .ic { font-size: 13px; vertical-align: -2px; }
+.db .star { color: var(--gold); flex-shrink: 0; }
+.db .pchip.found .star { width: 12px; height: 12px; vertical-align: -2px; }
+.db .st { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font: 11px var(--mono); color: var(--muted); white-space: nowrap; }
+.db .st .ic { font-size: 12px; color: var(--accent); }
+.db .st.found { color: var(--gold); }
+.db .st.found .star { width: 12px; height: 12px; }
+.db .hid-tag {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 6px; white-space: nowrap;
+  font: 10.5px var(--mono); color: var(--muted); border: 1px dashed var(--panel-border); border-radius: 999px;
+}
+.db .hid-tag .ic { font-size: 11px; }
+.db .empty-rows { padding: 22px 16px; color: var(--muted); font-size: 13px; text-align: center; }
+.db-bosses .foot { font-size: 11.5px; color: var(--muted); margin: 2px 2px 0; line-height: 1.5; }
+
+/* The two buttons every boss carries: hide, and the alert star. */
+.db .astar, .db .hbtn {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: 0 0 30px;
+  padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.db .astar .ic, .db .hbtn .ic { font-size: 17px; }
+.db .astar .star-on { display: none; width: 17px; height: 17px; }
+.db .astar:hover { color: var(--gold); background: rgba(240, 199, 94, 0.1); }
+.db .astar.on { color: var(--gold); }
+.db .astar.on .star-off { display: none; }
+.db .astar.on .star-on { display: block; }
+.db .hbtn:hover { color: var(--text-strong); background: rgba(255, 255, 255, 0.06); }
+.db .astar:focus-visible, .db .hbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* A sprite is hidden until bosses.js has sized it a whole number of
+   device pixels per sprite pixel; until then it would be drawn blurred
+   at whatever size the box gave it. */
+.db .tspr img, .db img.wm, .db .bspot img { image-rendering: pixelated; }
+.db .tspr img:not(.fit), .db img.wm:not(.fit), .db .bspot img:not(.fit) { visibility: hidden; }
+
+/* ---- Tiles ---- */
+.db-bosses .tiles { padding: 12px; }
+.db .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.db .tile {
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 150px; padding: 8px 10px 10px; cursor: pointer;
+  border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(255, 255, 255, 0.02);
+  box-shadow: inset 0 -3px 0 var(--edge, transparent); line-height: 1.4;
+}
+.db .tile:hover { border-color: rgba(91, 140, 255, 0.35); }
+.db .tile[data-found] { border-color: rgba(240, 199, 94, 0.45); background: rgba(240, 199, 94, 0.05); }
+.db .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.db .tile .tt { display: flex; align-items: center; gap: 4px; }
+.db .tile .t-acts { margin-left: auto; display: inline-flex; align-items: center; margin-block: -6px; }
+.db .tile .hbtn { opacity: 0; }
+.db .tile:hover .hbtn, .db .tile .hbtn:focus-visible, .db .tile.is-hidden .hbtn { opacity: 1; }
+.db .tile .tspr { flex: 1; display: grid; place-items: center; min-height: 128px; margin-bottom: 6px; }
+.db .tile.quiet .tspr img { opacity: 0.45; filter: grayscale(0.6); }
+.db .tile .tname { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.db .tile .tname .bname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.db .tile .tname .bemo { width: 14px; height: 14px; }
+.db .tile .st-line { height: 16px; line-height: 16px; overflow: hidden; text-align: center; }
+.db .tile .st { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.db .tile .st .ic, .db .tile .st .star { margin-right: 4px; vertical-align: -2px; }
+.db .tile.is-hidden > :not(.tt) { opacity: 0.5; }
+
+/* Suggested Checks' areas, and the fold the hidden bosses wait in. */
+.db .aband { grid-column: 1 / -1; padding: 6px 2px 0; }
+.db .ahead {
+  display: flex; align-items: center; gap: 10px; line-height: 1.4;
+  font: 600 11px var(--mono); color: var(--text-strong); text-transform: uppercase; letter-spacing: 0.1em;
+}
+.db .aband .ahead { font-size: 10.5px; }
+.db .ahead .ic { color: var(--accent); font-size: 13px; }
+.db .acount, .db .aup { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.db .acount { color: var(--muted); }
+.db .aup { color: var(--text); }
+.db .hfold-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: none; cursor: pointer;
+  font: 600 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; text-align: left;
+}
+.db .hfold-btn:hover { color: var(--text-strong); }
+.db .hfold-btn .ic { font-size: 14px; }
+.db .hfold-btn .acount { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.db .hfold-btn .chev { margin-left: auto; transition: transform 0.15s; }
+.db .hfold-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.db .aband.hfold .hfold-btn { padding: 8px 2px 2px; font-size: 10.5px; }
+
+/* ---- Rows ---- */
+.db-bosses .db-rows { display: none; }
+.db-bosses.as-rows .db-rows { display: block; }
+.db-bosses.as-rows .tiles { display: none; }
+.db .btable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.db .btable th {
+  text-align: left; font: 600 9.5px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
+  padding: 9px 12px; border-bottom: 1px solid var(--panel-border); white-space: nowrap;
+}
+.db .btable td { padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); vertical-align: middle; line-height: 1.4; }
+.db .btable tr:last-child td { border-bottom: 0; }
+.db .btable tr td:first-child { box-shadow: inset 2px 0 0 var(--edge, transparent); }
+.db .btable .r { text-align: right; }
+.db .btable tr[data-card] { cursor: pointer; }
+.db .btable tr[data-card]:hover td { background: rgba(255, 255, 255, 0.025); }
+.db .btable tr[data-card]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.db .btable tr.found td { background: rgba(240, 199, 94, 0.05); }
+.db .bcell { min-width: 190px; position: relative; overflow: hidden; }
+.db .bline { display: flex; align-items: center; gap: 8px; position: relative; }
+.db .bline .st { margin-left: 8px; }
+.db img.wm { position: absolute; right: -6px; top: 0; bottom: 0; margin: auto; opacity: 0.17; pointer-events: none; }
+.db .btable .seen { font: 11.5px var(--mono); color: var(--muted); white-space: nowrap; }
+.db .btable th.al, .db .btable td.al { width: 78px; padding-left: 4px; text-align: right; }
+.db .btable th.al { padding-top: 3px; padding-bottom: 3px; }
+.db .al-in { display: inline-flex; align-items: center; gap: 2px; justify-content: flex-end; }
+.db .btable tbody .astar:not(.on) { opacity: 0.4; }
+.db .btable tbody tr:hover .astar, .db .btable tbody .astar:focus-visible { opacity: 1; }
+.db .btable tbody .hbtn { opacity: 0; }
+.db .btable tbody tr:hover .hbtn, .db .btable tbody .hbtn:focus-visible, .db .btable tbody tr.is-hidden .hbtn { opacity: 1; }
+.db .btable tr.area td { background: rgba(255, 255, 255, 0.025); padding: 7px 12px; border-bottom: 1px solid var(--panel-border); box-shadow: none; }
+.db .btable tr.hfold td { padding: 0; background: rgba(255, 255, 255, 0.025); border-top: 1px solid var(--panel-border); box-shadow: none; }
+.db .btable tr.is-hidden td:not(.al) > :not(.wm),
+.db .btable tr.is-hidden .bline > :not(span),
+.db .btable tr.is-hidden .bline > span > :not(.hid-tag) { opacity: 0.5; }
+.db .btable tr.is-hidden td.bcell > .bline { opacity: 1; }
+.db .btable tr.is-hidden td > .wm { opacity: 0.07; }
+
+/* ---- A boss, opened: the real page's window, as a phone opens it ---- */
+.db-bwin {
+  position: fixed; inset: 0; z-index: 42; display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 5, 8, 0.72); backdrop-filter: blur(2px);
+}
+.db-bwin[hidden] { display: none; }
+.db .bwin-box {
+  display: flex; flex-direction: column; width: min(560px, calc(100vw - 28px)); max-height: calc(100vh - 40px);
+  background: var(--panel); border: 1px solid #2a3142; border-radius: 14px; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6); overflow: hidden;
+}
+.db .bwin-head {
+  flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px 8px 6px;
+  border-bottom: 1px solid var(--panel-border); box-shadow: inset 0 -2px 0 var(--edge, transparent);
+}
+.db .bwin-head .bname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.db .bwin-back {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
+  border: 0; border-radius: 8px; background: none; color: var(--text-strong); font-size: 20px; cursor: pointer;
+}
+.db .bwin-back:hover { background: rgba(255, 255, 255, 0.06); }
+.db .bwin-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.db .bwin-body {
+  flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 16px; line-height: 1.4;
+  scrollbar-width: thin; scrollbar-color: #2a3140 transparent;
+}
+.db .bwin-body .killed { font: 10px var(--mono); color: var(--muted); }
+.db .bwin-body .st-line { margin-top: 5px; }
+.db .card-open { margin-top: 10px; }
+.db .mtabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 0 8px; }
+.db .mtab { font: 11px var(--mono); color: var(--muted); background: none; border: 1px solid var(--panel-border); border-radius: 999px; padding: 2px 9px; cursor: pointer; }
+.db .mtab:hover { color: var(--text); }
+.db .mtab.on { color: var(--text-strong); border-color: var(--accent); background: rgba(91, 140, 255, 0.1); }
+/* Where the real window has its map: the boss on the spot the map would
+   pin, ringed the way the map rings it, and the spot spelt out below. */
+.db .bspot {
+  position: relative; height: 170px; border-radius: 8px; border: 1px solid var(--panel-border);
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 32px;
+  background: radial-gradient(55% 65% at 50% 70%, rgba(91, 140, 255, 0.07), transparent 70%), rgba(255, 255, 255, 0.02);
+}
+.db .bspot img { position: relative; z-index: 1; }
+.db .bspot .ring {
+  position: absolute; left: 50%; bottom: 26px; width: 40px; height: 14px; margin-left: -20px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.6); background: rgba(0, 0, 0, 0.35); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+.db .card-mapfoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font: 10.5px var(--mono); color: var(--muted); margin-top: 6px; }
+.db .card-mapfoot a, .db .ws-foot a { display: inline-flex; gap: 3px; align-items: center; }
+
+/* TibiaWiki's numbers. */
+.db .bcard { background: var(--panel); border: 1px solid rgba(91, 140, 255, 0.35); border-radius: 10px; padding: 10px 12px 12px; margin-top: 10px; }
+.db .ws-tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.db .ws-tiles > div { position: relative; min-width: 0; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--panel-border); border-radius: 7px; padding: 4px 7px; }
+.db .ws-tiles em {
+  display: flex; align-items: center; gap: 4px; font: 9.5px var(--mono); font-style: normal; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden;
+}
+.db .ws-tiles b { display: block; font: 600 13px var(--mono); color: var(--text-strong); line-height: 32px; }
+.db .ws-i9 { width: 9px; height: 9px; image-rendering: pixelated; flex: none; }
+.db .ws-scrolls { display: flex; gap: 2px; align-items: center; min-height: 32px; }
+.db .ws-scroll { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+.db .ws-scroll.fist { padding: 7px; }
+.db .ws-noprot { font: 600 13px var(--mono); color: var(--muted); }
+.db .ws-own { font-size: 8.5px; text-transform: none; letter-spacing: 0; color: var(--accent); }
+.db .ws-prot { container-type: inline-size; }
+@container (max-width: 160px) {
+  .db .ws-long { display: none; }
+  .db .ws-own > span { display: none; }
+  .db .ws-own::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+}
+.db .ws-lab { display: flex; margin: 11px 0 6px; font: 600 9.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.db .ws-els { display: flex; flex-wrap: wrap; gap: 4px; }
+.db .ws-els .el {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 5px; font: 600 11px var(--mono);
+  color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
+}
+.db .ws-els .el:not(.weak):not(.strong):not(.immune) { padding-right: 3px; }
+.db .ws-els .wi { width: 18px; height: 18px; image-rendering: pixelated; display: block; }
+.db .ws-els .el.weak { color: var(--high); border-color: rgba(62, 207, 142, 0.35); background: rgba(62, 207, 142, 0.08); }
+.db .ws-els .el.strong { color: var(--warn); border-color: rgba(224, 169, 62, 0.35); background: rgba(224, 169, 62, 0.07); }
+.db .ws-els .el.immune { color: #ff8a8a; border-color: rgba(224, 86, 62, 0.35); background: rgba(224, 86, 62, 0.07); }
+.db .ws-els .noinvis { width: 18px; height: 18px; align-self: center; image-rendering: pixelated; }
+.db .ws-foot { display: flex; justify-content: flex-end; margin-top: 10px; font-size: 11px; }
+
+/* Checks since server save, and what can be said about the boss. */
+.db .card-i { margin-top: 10px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px; padding: 10px; }
+.db .card-i .sw-label {
+  display: block; font: 9px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); padding: 1px 2px 8px;
+}
+.db .side-checks { display: grid; gap: 4px; }
+.db .look { font: 11px var(--mono); color: var(--text); display: flex; align-items: flex-start; gap: 4px; line-height: 1.35; overflow-wrap: anywhere; }
+.db .look > .ic { font-size: 12px; color: var(--accent); margin-top: 1px; }
+/* .dc on the real page; here that is the Discord client's own class. */
+.db .look .look-dc { color: var(--muted); }
+.db .look.none, .db .look.more { color: var(--muted); }
+.db .look.more { padding-left: 16px; }
+.db .look .at-name { font-weight: 700; color: var(--text); }
+.db .look .undo { margin-left: auto; padding: 0 2px; border: 0; background: none; color: var(--muted); cursor: pointer; display: inline-flex; }
+.db .look .undo .ic { font-size: 13px; }
+.db .look .undo:hover { color: var(--bad); }
+.db .look .undo:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; }
+.db .card-do { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; margin-top: 10px; }
+.db .card-i > .card-do:first-child { margin-top: 0; }
+/* After .astar, which the window's star also is: the button it sits in
+   decides its border and background. */
+.db .cbtn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 6px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--panel-border); background: rgba(255, 255, 255, 0.03); color: var(--text);
+  font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: nowrap;
+}
+.db .cbtn .ic { font-size: 15px; }
+.db .cbtn.found { color: #ff8a8a; border-color: rgba(224, 86, 62, 0.45); background: rgba(224, 86, 62, 0.08); }
+.db .cbtn[disabled] { opacity: 0.4; cursor: default; }
+.db .cbtn.done[disabled] { opacity: 0.45; }
+.db .cbtn.wide { grid-column: 1 / -1; }
+.db .cbtn.hide-btn, .db .cbtn.astar-btn { width: auto; height: 36px; flex: none; padding: 0 12px; }
+.db .cbtn.hide-btn.on { color: var(--accent); border-color: rgba(91, 140, 255, 0.5); background: rgba(91, 140, 255, 0.1); }
+.db .cbtn.astar-btn.on { color: var(--gold); border-color: rgba(240, 199, 94, 0.55); background: rgba(240, 199, 94, 0.1); }
+.db .cbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.db .reply-line {
+  display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--panel-border);
+  font-size: 12.5px; line-height: 1.45;
+}
+.db .reply-line > .ic { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+.db .reply-line.ok { color: var(--high); }
+.db .reply-line.no { color: var(--warn); }
+
+/* A word beside a button pressed in the list. */
+.db .reply-bubble {
+  position: absolute; z-index: 45; display: inline-flex; align-items: center; gap: 6px; max-width: 280px; padding: 6px 10px; border-radius: 7px;
+  font: 600 11.5px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: nowrap;
+  color: var(--gold); background: #1b2030; border: 1px solid rgba(240, 199, 94, 0.45); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  pointer-events: none; animation: db-reply-in 0.16s ease-out;
+}
+.db .reply-bubble > .ic { font-size: 14px; flex-shrink: 0; }
+@keyframes db-reply-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .db .fpick .chev, .db .hfold-btn .chev { transition: none; }
+  .db .reply-bubble { animation: none; }
+}
+
+@media (max-width: 720px) {
+  .db .froute .long { display: none; }
+  .db .fpick, .db .froute { letter-spacing: 0.08em; }
+  /* Rows need a width a phone does not have, so it keeps to tiles, two
+     across, as the real page's phone list does. */
+  .db-bosses.as-rows .db-rows { display: none; }
+  .db-bosses.as-rows .tiles { display: block; }
+  .db .tgrid { grid-template-columns: 1fr 1fr; gap: 8px; }
+}
+/* dvh, not vh: on a phone 100vh ignores the browser's own chrome. */
+@media (max-width: 620px) {
+  .db .bwin-box { width: 100vw; height: 100vh; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
 }

@@ -622,6 +622,24 @@ function init() {
     render();
   });
 
+  /* Respawns | Bosses. Two pages on the real dashboard, each at its own
+     address; here they are one masthead over two panels, and the tabs
+     swap which one shows. Bosses Due draws itself, in bosses.js. The
+     countdown below needs nothing from this: a hidden board is off screen,
+     and the observer stops it. */
+  var db = document.getElementById('db');
+  db.querySelectorAll('.db-tabs [data-page]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      if (open) closeWindow();
+      db.dataset.page = tab.dataset.page;
+      db.querySelectorAll('.db-tabs [data-page]').forEach(function (x) {
+        x.classList.toggle('on', x === tab);
+        if (x === tab) x.setAttribute('aria-current', 'page');
+        else x.removeAttribute('aria-current');
+      });
+    });
+  });
+
   el.veil.addEventListener('click', closeWindow);
   document.getElementById('db-win-close').addEventListener('click', closeWindow);
   document.addEventListener('keydown', function (ev) {

@@ -13,13 +13,15 @@ index.html              the landing page — one page, no build step
 assets/
   css/  site.css        the page: tokens, layout, components
         discord.css     the mock Discord client
-        dashboard.css   the mock respawn dashboard
+        dashboard.css   the mock dashboard: respawn board and Bosses Due
   js/   demo.js         the Discord client and its channel demos
-        dashboard.js    the respawn dashboard demo
+        dashboard.js    the respawn dashboard demo, and its page tabs
+        bosses.js       the Bosses Due demo, the dashboard's other page
   fonts/                Noto Sans, subset to Latin (SIL OFL)
   img/                  avatar, favicon, the Tibia mark
     demo/               fixtures for the demos only
-      creatures/        creature sprites
+      creatures/        creature and boss sprites
+      bosses/           Bosses Due's element, protection and stat icons
       effects/          death thumbnails, copied from discord/effects/
       events/           activity thumbnails, copied from discord/events/
       emoji/            the bot's own custom Discord emoji
