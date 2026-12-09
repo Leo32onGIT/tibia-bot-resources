@@ -143,6 +143,25 @@ header a.icon:hover { color: var(--text-strong); }
 .block p { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
 .block p:last-child { margin-bottom: 0; }
 
+/* ---- Folded sections ----
+   Privacy and terms: a section rule that is also the handle of a
+   <details>. The line stays between the label and the chevron, which
+   takes a pseudo-element's order to arrange, since ::after is otherwise
+   always last. */
+.fold { scroll-margin-top: 68px; }
+.fold > summary { list-style: none; cursor: pointer; border-radius: 6px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.fold .rule { transition: color 0.15s ease; }
+.fold .rule::after { order: 1; }
+.fold .rule .chev { order: 2; width: 15px; height: 15px; transition: transform 0.18s ease; }
+.fold > summary:hover .rule { color: var(--text-strong); }
+.fold[open] .rule .chev { transform: rotate(180deg); }
+/* Two shut folds in a row would otherwise sit a full section gap apart
+   with nothing between them. */
+.fold:not([open]) + .fold .rule { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .fold .rule, .fold .rule .chev { transition: none; } }
+
 .support { text-align: center; }
 .support p { color: var(--muted); }
 

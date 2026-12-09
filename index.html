@@ -13,7 +13,7 @@
 <meta content="48" property="og:image:height">
 <meta content="#5b8cff" data-react-helmet="true" name="theme-color">
 <link rel="icon" type="image/x-icon" href="assets/img/favicon.ico">
-<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/site.css?v=2">
 <link rel="stylesheet" href="assets/css/discord.css?v=2">
 <link rel="stylesheet" href="assets/css/dashboard.css">
 </head>
@@ -271,24 +271,81 @@
     </div>
   </div>
 
-  <h2 class="rule" id="privacy"><span class="hash">##</span> privacy &amp; terms</h2>
+  <details class="fold" id="privacy">
+    <summary><h2 class="rule"><span class="hash">##</span> privacy<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></h2></summary>
+  <div class="block">
+    <h4>Your server</h4>
+    <p>For a Discord server the bot is in, it stores the server's id and name, its owner's id, the ids of the
+      channels, categories, roles and messages the bot creates, your settings, and your hunted and allied lists
+      with who added each entry.</p>
+    <h4>You</h4>
+    <p>When you use a feature, the bot stores your Discord id and display name with what you did: respawn claims
+      and bookings, boss checks, loot splits and hunt sessions (including the hunt analyser text you paste),
+      Lightbearer sign-ups, cooldown reminders, alert choices, your time zone, and the commands you run. It has no
+      access to the ordinary messages in your server &mdash; only to what you send it through commands, buttons
+      and forms.</p>
+    <h4>Linked accounts</h4>
+    <p>Characters you register with <code>/register</code> are stored against your Discord id. A Tibia Observer
+      token you link with <code>/observer</code> is stored encrypted and used only to fetch raids and mini world
+      changes for you. If you are a Patreon member, your Patreon name, membership status, pledge amount and the
+      Discord account connected on Patreon are stored to work out your seats.</p>
+    <h4>The dashboard</h4>
+    <p>Signing in to the dashboard goes through Discord and asks only for your account and the list of servers you
+      are in. It sets a sign-in cookie that lasts 7 days. Sign-ins and changes made there are logged with your IP
+      address, and that log is kept for 90 days.</p>
+    <h4>Game data</h4>
+    <p>The bot also keeps public information from tibia.com about characters on the worlds it tracks &mdash;
+      deaths, levels, experience, highscores, guilds and online times &mdash; whether or not their players use
+      the bot. Most of it is kept for 30 to 90 days, and kill statistics for about 400.</p>
+    <h4>Who sees it</h4>
+    <p>What you do through the bot is shown to other members of your server, since that is what it is for. Beyond
+      that, nothing is sold or handed to anybody. The bot talks to Discord, to Patreon to check memberships, and
+      to Tibia Observer with the token you linked.</p>
+    <h4>Deletion</h4>
+    <p>When the bot is removed from your server, that server's data is kept for 14 days in case it was a mistake,
+      then deleted. You can unregister characters in <code>/register</code> and remove your Observer token in
+      <code>/observer</code> at any time. Anything else tied to you, rather than to a server, is deleted on
+      request through the <a href="#support">support</a> contacts below.</p>
+    <h4>This website</h4>
+    <p>This page sets no cookies and runs no analytics. It is hosted on GitHub Pages, which keeps its own visitor
+      logs like any web host.</p>
+    <p class="mono">Last updated 9 December 2026.</p>
+  </div>
+  </details>
 
+  <details class="fold" id="terms">
+    <summary><h2 class="rule"><span class="hash">##</span> terms<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></h2></summary>
   <div class="block">
-    <h4>References</h4>
-    <p>When referring to data, it means Discord info that is stored to retain settings and user configuration.</p>
-    <h4>Collection of data</h4>
-    <p>A Discord <code>guild</code> and the ids of the <code>channels</code>, <code>categories</code> and <code>roles</code>
-      that the bot creates are stored in a database.</p>
-    <h4>Distribution of data</h4>
-    <p>None of your data is being distributed to anybody else.</p>
-    <h4>Deletion of data</h4>
-    <p>All data for your <code>guild</code> is deleted from the database when the bot is kicked from your Discord server.</p>
+    <h4>Agreement</h4>
+    <p>By inviting Violent Bot to a Discord server, or by using its commands, its dashboard or this website, you
+      agree to these terms and to <a href="https://discord.com/terms">Discord's Terms of Service</a>. If you set the
+      bot up for a server, you are responsible for how it is configured and used there.</p>
+    <h4>Access and Patreon</h4>
+    <p>Violent Bot is offered to paid supporters on <a href="https://www.patreon.com/violentbot">Patreon</a>. A
+      membership comes with 5 seats, and each seat covers one world in one Discord server for as long as the membership
+      is active. Payments, renewals, cancellations and refunds are handled by Patreon, under Patreon's own terms.</p>
+    <h4>Fair use</h4>
+    <p>Don't try to disrupt, overload or reverse engineer the bot or its dashboard, don't resell or share access
+      beyond your own seats, and don't use the bot to harass or threaten anybody outside the game. Stay within
+      Discord's rules and CipSoft's rules for Tibia.</p>
+    <h4>Game information</h4>
+    <p>What the bot posts comes from tibia.com and from third-party sources. It can be late, incomplete or wrong,
+      and boss chances are estimates, not promises.</p>
+    <h4>Availability</h4>
+    <p>The bot is provided as it is, with no guarantee that it will always be online or free of mistakes. Features
+      can change or be removed. I may suspend or end access for a server or a person who breaks these terms.</p>
+    <h4>Liability</h4>
+    <p>As far as the law allows, I am not liable for any loss that comes from using the bot or from it being
+      unavailable &mdash; in the game or outside it.</p>
+    <h4>Leaving</h4>
+    <p>You can stop at any time by removing the bot from your server and cancelling your membership on Patreon.
+      What happens to your data is described under <a href="#privacy">privacy</a>.</p>
+    <h4>Changes</h4>
+    <p>These terms may be updated, and the date below changes when they are. Carrying on using the bot after a
+      change means you accept it. Questions go to the <a href="#support">support</a> contacts below.</p>
+    <p class="mono">Last updated 9 December 2026.</p>
   </div>
-  <div class="block">
-    <h4>Terms of service</h4>
-    <p>By inviting and using my bot, you agree to <a href="https://discord.com/terms">Discord's Terms of Service</a>
-      and meet every requirement mentioned there.</p>
-  </div>
+  </details>
 
   <h2 class="rule" id="support"><span class="hash">##</span> support</h2>
 
@@ -308,12 +365,36 @@
     <a href="https://cipsoft.com">CipSoft GmbH</a>.<br>
     <span class="mono" style="color:var(--text-strong)">Violent Bot</span> &copy; <span id="cp-year"></span>
     All Rights Reserved. &middot;
-    <a href="https://patreon.com/violentbot">Created by Violent Beams</a>
+    <a href="https://patreon.com/violentbot">Created by Violent Beams</a> &middot;
+    <a href="#privacy">Privacy</a> &middot; <a href="#terms">Terms</a>
   </div>
 </footer>
 
 <script>
   document.getElementById('cp-year').textContent = new Date().getFullYear();
+
+  /* Privacy and terms are folded shut to keep the page short. A link to
+     either one - from the footer, from the other section, or from outside
+     as violentbot.xyz/#terms - opens it on the way. */
+  (function () {
+    function foldFor(hash) {
+      var el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+      return el && el.closest('details.fold');
+    }
+    function reveal() {
+      var fold = foldFor(location.hash);
+      if (!fold) return;
+      fold.open = true;
+      fold.scrollIntoView();
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      var fold = a && foldFor(a.getAttribute('href'));
+      if (fold) fold.open = true;
+    });
+    window.addEventListener('hashchange', reveal);
+    reveal();
+  })();
 </script>
 <script src="assets/js/demo.js?v=2"></script>
 <script src="assets/js/dashboard.js"></script>
