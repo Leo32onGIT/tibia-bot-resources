@@ -13,9 +13,9 @@
 <meta content="48" property="og:image:height">
 <meta content="#5b8cff" data-react-helmet="true" name="theme-color">
 <link rel="icon" type="image/x-icon" href="assets/img/favicon.ico">
-<link rel="stylesheet" href="assets/css/site.css?v=4">
+<link rel="stylesheet" href="assets/css/site.css?v=5">
 <link rel="stylesheet" href="assets/css/discord.css?v=5">
-<link rel="stylesheet" href="assets/css/dashboard.css?v=2">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=3">
 </head>
 <body>
 <!-- Tabler Icons (MIT), vendored. Only the ones this page draws,
@@ -253,7 +253,8 @@
     <div class="db-bwin" id="db-bwin" role="dialog" aria-modal="true" hidden></div>
   </div>
 
-  <h2 class="rule" id="commands"><span class="hash">##</span> commands</h2>
+  <details class="fold" id="commands">
+    <summary><h2 class="rule"><span class="hash">##</span> commands</h2><span class="fold-v" aria-hidden="true"><svg class="ic"><use href="#i-chevron-down"/></svg></span></summary>
 
   <div class="console">
     <div class="console-bar"><span class="d"></span><span class="d"></span><span class="d"></span>&nbsp;violent-bot &mdash; slash commands</div>
@@ -277,9 +278,10 @@
       <div class="cline"><div class="c">/patreon</div><div class="d2">View or manage your own Patreon seats.</div></div>
     </div>
   </div>
+  </details>
 
   <details class="fold" id="privacy">
-    <summary><h2 class="rule"><span class="hash">##</span> privacy<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></h2></summary>
+    <summary><h2 class="rule"><span class="hash">##</span> privacy</h2><span class="fold-v" aria-hidden="true"><svg class="ic"><use href="#i-chevron-down"/></svg></span></summary>
   <div class="block">
     <h4>Your server</h4>
     <p>For a Discord server the bot is in, it stores the server's id and name, its owner's id, the ids of the
@@ -321,7 +323,7 @@
   </details>
 
   <details class="fold" id="terms">
-    <summary><h2 class="rule"><span class="hash">##</span> terms<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></h2></summary>
+    <summary><h2 class="rule"><span class="hash">##</span> terms</h2><span class="fold-v" aria-hidden="true"><svg class="ic"><use href="#i-chevron-down"/></svg></span></summary>
   <div class="block">
     <h4>Agreement</h4>
     <p>By inviting Violent Bot to a Discord server, or by using its commands, its dashboard or this website, you
@@ -354,7 +356,8 @@
   </div>
   </details>
 
-  <h2 class="rule" id="support"><span class="hash">##</span> support</h2>
+  <details class="fold" id="support">
+    <summary><h2 class="rule"><span class="hash">##</span> support</h2><span class="fold-v" aria-hidden="true"><svg class="ic"><use href="#i-chevron-down"/></svg></span></summary>
 
   <div class="block support">
     <p>If you need assistance in any way you can reach me on Discord &mdash; development and progress updates get posted there too.</p>
@@ -363,6 +366,7 @@
       <a class="btn btn-ghost" href="mailto:consolesausage@gmail.com"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg> Email</a>
     </div>
   </div>
+  </details>
 </div>
 
 <footer>
@@ -380,9 +384,10 @@
 <script>
   document.getElementById('cp-year').textContent = new Date().getFullYear();
 
-  /* Privacy and terms are folded shut to keep the page short. A link to
-     either one - from the footer, from the other section, or from outside
-     as violentbot.xyz/#terms - opens it on the way. */
+  /* Commands, privacy, terms and support are folded shut to keep the page
+     short. A link to any of them - from the top bar, the footer, another
+     section, or from outside as violentbot.xyz/#terms - opens it on the
+     way. */
   (function () {
     function foldFor(hash) {
       var el = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
@@ -403,7 +408,7 @@
     reveal();
   })();
 </script>
-<script src="assets/js/demo.js?v=4"></script>
+<script src="assets/js/demo.js?v=5"></script>
 <script src="assets/js/dashboard.js"></script>
 <script src="assets/js/bosses.js"></script>
 </body>

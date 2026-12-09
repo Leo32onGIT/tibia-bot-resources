@@ -50,8 +50,8 @@ body {
    prose set wider is prose whose next line the eye has to go looking
    for. The two demos are the exception. On a wide screen each breaks
    out to --stage, so they stand as a pair with the same edges: half the
-   client's channels are galleries and charts now, and twelve spawns
-   really are better as four columns than as two. See the wide stage in
+   client's channels are galleries and charts now, and a board of
+   spawns really is better as four columns than as two. See the wide stage in
    discord.css and in dashboard.css. */
 .wrap { max-width: 820px; margin: 0 auto; padding: 0 22px; }
 /* The width a demo breaks out to from 1100px up. The 120px held back is
@@ -150,23 +150,29 @@ header a.icon:hover { color: var(--text-strong); }
 .block p:last-child { margin-bottom: 0; }
 
 /* ---- Folded sections ----
-   Privacy and terms: a section rule that is also the handle of a
-   <details>. The line stays between the label and the chevron, which
-   takes a pseudo-element's order to arrange, since ::after is otherwise
-   always last. */
+   Commands, privacy, terms and support: each is a <details> whose handle
+   is its section rule with a chevron under it. The chevron sits below the
+   rule rather than at its end so that a shut section still looks like a
+   section: the same heading and the same gap above it as the open ones,
+   not a row in a list of links. */
 .fold { scroll-margin-top: 68px; }
-.fold > summary { list-style: none; cursor: pointer; border-radius: 6px; }
+.fold > summary { display: block; list-style: none; cursor: pointer; border-radius: 6px; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.fold .rule { transition: color 0.15s ease; }
-.fold .rule::after { order: 1; }
-.fold .rule .chev { order: 2; width: 15px; height: 15px; transition: transform 0.18s ease; }
-.fold > summary:hover .rule { color: var(--text-strong); }
-.fold[open] .rule .chev { transform: rotate(180deg); }
-/* Two shut folds in a row would otherwise sit a full section gap apart
-   with nothing between them. */
-.fold:not([open]) + .fold .rule { margin-top: 0; }
-@media (prefers-reduced-motion: reduce) { .fold .rule, .fold .rule .chev { transition: none; } }
+.fold .rule { margin-bottom: 0; transition: color 0.15s ease; }
+.fold-v {
+  display: flex; justify-content: center; padding-top: 7px; font-size: 20px; line-height: 1;
+  color: var(--muted); transition: color 0.15s ease, transform 0.18s ease;
+}
+.fold-v .ic { transition: transform 0.18s ease; }
+.fold > summary:hover .rule, .fold > summary:hover .fold-v { color: var(--text-strong); }
+.fold:not([open]) > summary:hover .fold-v { transform: translateY(2px); }
+.fold[open] .fold-v .ic { transform: rotate(180deg); }
+.fold[open] > summary { margin-bottom: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .fold .rule, .fold-v, .fold-v .ic { transition: none; }
+  .fold:not([open]) > summary:hover .fold-v { transform: none; }
+}
 
 .support { text-align: center; }
 .support p { color: var(--muted); }
