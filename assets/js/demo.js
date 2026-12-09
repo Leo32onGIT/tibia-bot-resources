@@ -2137,80 +2137,35 @@ var Shell = (function () {
   }
 
   /* ------------------------------------------------------------- tour
-     Left alone, the client steps through its own channels with a line
-     under it saying what each one is, so a visitor who never clicks still
-     sees more than #deaths. It runs only while the client is on screen,
-     and the first press or key inside the client stops it for good: from
-     then on the reader is driving, and a channel changing under them
-     would be the page taking the wheel back. The button resumes it.
+     Left alone, the client steps through its own channels, so a visitor
+     who never clicks still sees more than #deaths. There is nothing on
+     the page to say so: it simply changes channel now and then, as a
+     server does when somebody else is driving. It runs only while the
+     client is on screen, and the first click or key inside the client
+     stops it for the rest of the visit: from then on the reader is
+     driving, and a channel changing under them would be the page taking
+     the wheel back.
 
      Six stops, not all ten channels: the four left out are variations a
      reader finds from the sidebar, and a lap has to be short enough to
      come round again. */
   var TOUR = [
-    { id: 'deaths', ms: 7000, cap: 'Every death on your world, minutes after it happens, coloured by whose side they were on.' },
-    { id: 'online', ms: 7000, cap: 'Who is online right now, split into your allies, your enemies and everybody else.' },
-    { id: 'bosses', ms: 8000, cap: 'Every boss by its chance of being up today. Open one, check its spot and press Boss found.' },
-    { id: 'raids',  ms: 9000, cap: 'Raids as they are announced, a subarea is revealed and they start, with alerts in your DMs.' },
-    { id: 'spawns', ms: 7000, cap: 'Claim a respawn or book one for later, from Discord or from the web dashboard.' },
-    { id: 'stats',  ms: 8000, cap: 'What your world did yesterday, posted after every server save. The charts open full size.' }
+    { id: 'deaths', ms: 7000 },
+    { id: 'online', ms: 7000 },
+    { id: 'bosses', ms: 8000 },
+    { id: 'raids',  ms: 9000 },
+    { id: 'spawns', ms: 7000 },
+    { id: 'stats',  ms: 8000 }
   ];
-  var TOUR_LABEL = { stats: 'statistics', spawns: 'respawns' };
-  var tour = { i: 0, elapsed: 0, paused: false, seen: false, reduced: false };
-
-  function tourIndex(id) {
-    for (var k = 0; k < TOUR.length; k++) if (TOUR[k].id === id) return k;
-    return -1;
-  }
-
-  function tourProgress() {
-    var k = tourIndex(active);
-    [].forEach.call(el.tourSegs.children, function (seg, n) {
-      var now = n === k;
-      seg.classList.toggle('now', now);
-      seg.setAttribute('aria-current', String(now));
-      seg.style.setProperty('--p', now ? Math.min(1, tour.elapsed / TOUR[k].ms).toFixed(3) : n < tour.i ? '1' : '0');
-    });
-  }
-
-  function tourPaint() {
-    var k = tourIndex(active);
-    el.tourStep.textContent = k < 0 ? '' : (k + 1) + ' / ' + TOUR.length;
-    /* Off the tour's route the line still says what the channel is. */
-    el.tourCap.textContent = k < 0 ? CH[active].topic : TOUR[k].cap;
-    var mode = tour.reduced ? 'next' : tour.paused ? 'play' : 'pause';
-    if (el.tourBtn.getAttribute('data-mode') !== mode) {
-      var B = {
-        pause: ['player-pause', 'Pause', 'Pause the tour'],
-        play:  ['player-play', 'Resume tour', 'Resume the tour'],
-        next:  ['player-skip-forward', 'Next', 'Show the next channel']
-      }[mode];
-      el.tourBtn.setAttribute('data-mode', mode);
-      el.tourBtn.setAttribute('aria-label', B[2]);
-      el.tourBtn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-' + B[0] + '"/></svg><span>' + B[1] + '</span>';
-    }
-    tourProgress();
-  }
-
-  function tourGo(k) {
-    tour.i = (k + TOUR.length) % TOUR.length;
-    tour.elapsed = 0;
-    /* A reader who left the forum inside a post finds the gallery again. */
-    if (TOUR[tour.i].id === 'bosses') Demos.bosses.act('back');
-    select(TOUR[tour.i].id);
-  }
+  var tour = { i: 0, elapsed: 0, stopped: false, seen: false };
 
   function tourTick() {
-    if (tour.paused || tour.reduced || !tour.seen || document.hidden) return;
-    if (tourIndex(active) < 0) return;
-    tour.elapsed += 100;
-    if (tour.elapsed >= TOUR[tour.i].ms) tourGo(tour.i + 1); else tourProgress();
-  }
-
-  function takeOver() {
-    if (tour.paused) return;
-    tour.paused = true;
-    tourPaint();
+    if (tour.stopped || !tour.seen || document.hidden) return;
+    tour.elapsed += 250;
+    if (tour.elapsed < TOUR[tour.i].ms) return;
+    tour.i = (tour.i + 1) % TOUR.length;
+    tour.elapsed = 0;
+    select(TOUR[tour.i].id);
   }
 
   /* The member list beside a text channel on a wide screen. Set dressing,
@@ -2304,10 +2259,6 @@ var Shell = (function () {
                              (el.strip.clientWidth - pill.offsetWidth) / 2;
     }
 
-    var k = tourIndex(id);
-    if (k >= 0 && k !== tour.i) { tour.i = k; tour.elapsed = 0; }
-    tourPaint();
-
     var d = demoFor(id);
     if (d.onEnter) {
       d.onEnter(function (n) {
@@ -2331,42 +2282,21 @@ var Shell = (function () {
       el.client = el.feed.closest('.dc');
       el.zoom = document.getElementById('dcZoom');
       el.members = document.getElementById('members');
-      el.tourBtn = document.getElementById('tourBtn');
-      el.tourStep = document.getElementById('tourStep');
-      el.tourCap = document.getElementById('tourCap');
-      el.tourSegs = document.getElementById('tourSegs');
-
       members();
-
-      el.tourSegs.innerHTML = TOUR.map(function (t, k) {
-        var label = TOUR_LABEL[t.id] || t.id;
-        return '<button type="button" class="tour-seg" data-step="' + k + '" title="#' + label + '">' +
-               '<span class="bar"><i></i></span><span class="l">' + label + '</span></button>';
-      }).join('');
-      el.tourSegs.addEventListener('click', function (ev) {
-        var seg = ev.target.closest('[data-step]');
-        if (seg) tourGo(+seg.dataset.step);
-      });
-      el.tourBtn.addEventListener('click', function () {
-        if (tour.reduced) { tourGo(tour.i + 1); return; }
-        tour.paused = !tour.paused;
-        /* Resumed from a channel the tour does not visit: carry on from
-           the stop after the last one it showed. */
-        if (!tour.paused && tourIndex(active) < 0) tourGo(tour.i + 1); else tourPaint();
-      });
 
       /* Reading is not driving. A wheel over the feed only buys the step
          more time; it takes a click or a key to stop the tour. A click
          rather than a press, because on a phone a press is also how a
-         swipe past the client begins, and that is not somebody driving. */
+         swipe past the client begins, and that is not somebody driving.
+         Not at all for a reader who has asked for less motion. */
+      tour.stopped = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function takeOver() { tour.stopped = true; }
       el.client.addEventListener('click', takeOver, true);
       el.client.addEventListener('keydown', takeOver);
       el.feed.addEventListener('wheel', function () {
-        var k = tourIndex(active);
-        if (k >= 0) tour.elapsed = Math.min(tour.elapsed, TOUR[k].ms - 4000);
+        tour.elapsed = Math.min(tour.elapsed, TOUR[tour.i].ms - 4000);
       }, { passive: true });
 
-      tour.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (entries) {
           tour.seen = entries[entries.length - 1].isIntersecting;
@@ -2374,7 +2304,7 @@ var Shell = (function () {
       } else {
         tour.seen = true;
       }
-      setInterval(tourTick, 100);
+      setInterval(tourTick, 250);
 
       el.feed.addEventListener('scroll', function () {
         atBottom = el.feed.scrollHeight - el.feed.scrollTop - el.feed.clientHeight < 40;
