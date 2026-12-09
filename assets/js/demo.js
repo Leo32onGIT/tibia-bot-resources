@@ -354,7 +354,29 @@ var SPAWNS = [
   { code: '414',   region: 'Edron',       name: 'Edron Vampire Crypt',             creature: 'Vampire_Viscount' },
   { code: '1115',  region: 'Yalahar',     name: 'Magician Quarter',                creature: 'Infernalist' },
   { code: '312',   region: 'Kazordoon',   name: 'Warzone 8',                       creature: 'Lavafungus' },
-  { code: '1708a', region: 'Issavi',      name: 'Rotten Wasteland North (Soulwar)', creature: 'Rotten_Golem' }
+  { code: '1708a', region: 'Issavi',      name: 'Rotten Wasteland North (Soulwar)', creature: 'Rotten_Golem' },
+  /* The catalogue is 331 rows long. These twenty are there so the board
+     has a server's worth of spawns on it and a reason to scroll. */
+  { code: '201',   region: 'Carlin',      name: 'Fire Library',                    creature: 'Burning_Book' },
+  { code: '401',   region: 'Edron',       name: 'Cyclopolis Behemoths',            creature: 'Behemoth' },
+  { code: '407',   region: 'Edron',       name: 'Inquisition - Hall of the Colossi', creature: 'Juggernaut' },
+  { code: '506',   region: 'Venore',      name: 'Pits of Inferno - Bazir',         creature: 'Nightmare' },
+  { code: '508',   region: 'Venore',      name: 'Pits of Inferno - Dragon Lord Lair', creature: 'Dragon_Lord' },
+  { code: '511b',  region: 'Venore',      name: 'Buried Cathedral -2',             creature: 'Burster_Spectre' },
+  { code: '606a',  region: 'Darashia',    name: 'Grounds of Damnation (DT Seal -1)', creature: 'Vexclaw' },
+  { code: '611',   region: 'Darashia',    name: 'Halls of Ascension - Feru Final Way', creature: 'Hellflayer' },
+  { code: '614a',  region: 'Darashia',    name: 'Lion Sanctum -1',                 creature: 'Werelioness' },
+  { code: '708',   region: 'Ankrahmun',   name: 'Shadow Tomb (Mahrdis)',           creature: 'Demon_Skeleton' },
+  { code: '712',   region: 'Ankrahmun',   name: 'Nightmare Isles',                 creature: 'Choking_Fear' },
+  { code: '714',   region: 'Ankrahmun',   name: 'Cobra Bastion',                   creature: 'Cobra_Assassin' },
+  { code: '802',   region: 'Port Hope',   name: 'Banuta Underground -5',           creature: 'Serpent_Spawn' },
+  { code: '811',   region: 'Port Hope',   name: 'Medusa Tower',                    creature: 'Medusa' },
+  { code: '812',   region: 'Port Hope',   name: 'Tiquanda Spider Caves',           creature: 'Giant_Spider' },
+  { code: '817a',  region: 'Port Hope',   name: 'True Asuri -1',                   creature: 'True_Dawnfire_Asura' },
+  { code: '907',   region: 'Liberty Bay', name: 'Talahu Hydras',                   creature: 'Hydra' },
+  { code: '1007',  region: 'Svargrond',   name: 'Okolnir',                         creature: 'Frost_Dragon' },
+  { code: '1204',  region: 'Farmine',     name: 'Falcon Bastion (Castle)',         creature: 'Falcon_Knight' },
+  { code: '1504',  region: 'Roshamuul',   name: 'Lower Roshamuul',                 creature: 'Silencer' }
 ];
 
 var WORLD = 'Antica';
@@ -413,11 +435,21 @@ var SpawnState = (function () {
        uniform pick kept handing consecutive spawns to one person. */
     var plan = ['claimed', 'booked', 'free', 'claimed', 'confirmed', 'free',
                 'booked', 'claimed', 'booked', 'free', 'confirmed', 'claimed'];
+    /* Past the first twelve the board is what a real one mostly is: free
+       spawns, fading by how long ago anyone was on them, with the odd
+       hunt and booking among them. */
+    var rest = ['free', 'free', 'claimed', 'free', 'booked', 'free', 'free', 'free', 'confirmed', 'free',
+                'claimed', 'free', 'free', 'booked', 'free', 'free', 'free', 'claimed', 'free', 'free'];
     var freeIdle = [35, 1900, 26000], bookedIdle = [180, 900, 3200, 7000, 400];
+    /* Minutes since anyone was on it, from this morning to last month, for
+       the rows the two short lists above do not reach. Only those rows
+       draw from it, so the first twelve seed exactly as they always did. */
+    var idleSpread = [50, 140, 420, 1100, 2400, 4300, 8000, 15000, 30000, 52000];
+    function idleFrom(list) { return list.length ? list.shift() : pick(r, idleSpread) + between(r, 0, 40); }
 
     SPAWNS.forEach(function (s, i) {
-      var state = plan[i % plan.length];
-      if (state === 'free') { rows[s.code] = { state: 'free', idle: freeIdle.shift() }; return; }
+      var state = i < plan.length ? plan[i] : rest[(i - plan.length) % rest.length];
+      if (state === 'free') { rows[s.code] = { state: 'free', idle: idleFrom(freeIdle) }; return; }
 
       var mins = pick(r, [120, 180, 240]);
       var start, left;
@@ -441,7 +473,7 @@ var SpawnState = (function () {
         mine: false,
         start: start, mins: mins, left: left,
         queue: state === 'claimed' && r() < 0.4 ? between(r, 1, 3) : 0,
-        idle: state === 'claimed' ? 0 : bookedIdle.shift()
+        idle: state === 'claimed' ? 0 : idleFrom(bookedIdle)
       };
     });
   })();

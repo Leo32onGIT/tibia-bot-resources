@@ -132,6 +132,24 @@
   display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
   gap: 10px; padding: 14px 16px;
 }
+/* The board is as tall as the Discord client above it and scrolls inside
+   that, cards or rows. A server has a few dozen spawns and a phone shows
+   them one to a row, so a board left to its own height runs from two
+   screens to a dozen depending on who is looking. --db-feed is the
+   client's 840px less the 145px of masthead and panel title here, and a
+   few pixels: at four columns the thirty-two spawns are eight rows that
+   just fit, and a scrollbar for the sake of one pixel is worse than a
+   board one pixel taller than its neighbour. */
+.db { --db-feed: 700px; }
+.db-cards, .db-rows {
+  max-height: var(--db-feed); overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: #2a3140 transparent;
+}
+.db-cards::-webkit-scrollbar, .db-rows::-webkit-scrollbar { width: 10px; height: 10px; }
+.db-cards::-webkit-scrollbar-track, .db-rows::-webkit-scrollbar-track { background: transparent; }
+.db-cards::-webkit-scrollbar-thumb, .db-rows::-webkit-scrollbar-thumb {
+  background: #2a3140; border-radius: 5px; border: 2px solid var(--panel);
+}
 .db-card {
   position: relative; overflow: hidden; cursor: pointer; text-align: left;
   background: rgba(255, 255, 255, 0.02); border: 1px solid var(--panel-border);
@@ -202,6 +220,10 @@
 
 /* -------------------------------------------------------------- rows */
 .db-rows { display: none; overflow-x: auto; }
+/* The heading stays put while the rows scroll under it. th.scell is named
+   because .scell is position: relative for the sprite behind a row's name,
+   and would otherwise win. */
+.db-table thead th, .db-table thead th.scell { position: sticky; top: 0; z-index: 2; background: var(--panel); }
 .db-panel.view-rows .db-rows { display: block; }
 .db-panel.view-rows .db-cards { display: none; }
 .db-table { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
@@ -234,6 +256,9 @@
   .db-sbox { width: 100%; }
   .db-panel.view-rows .db-rows { display: none; }
   .db-panel.view-rows .db-cards { display: grid; }
+  /* The client is 78vh here, never under 480px, and the masthead and the
+     title stack into about 230px of it. */
+  .db { --db-feed: max(250px, calc(78vh - 230px)); }
 }
 
 /* ------------------------------------------------- the spawn window */
