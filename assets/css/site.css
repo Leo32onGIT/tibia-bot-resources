@@ -151,27 +151,47 @@ header a.icon:hover { color: var(--text-strong); }
 
 /* ---- Folded sections ----
    Commands, privacy, terms and support: each is a <details> whose handle
-   is its section rule with a chevron under it. The chevron sits below the
-   rule rather than at its end so that a shut section still looks like a
-   section: the same heading and the same gap above it as the open ones,
-   not a row in a list of links. */
-.fold { scroll-margin-top: 68px; }
-.fold > summary { display: block; list-style: none; cursor: pointer; border-radius: 6px; }
+   is a bar the width of the column — the section's label, a line saying
+   what is inside, and the chevron in a key of its own at the end. Four
+   shut sections are then four bars ten pixels apart: each has an edge, so
+   they stay separate without a section's worth of empty page between
+   them, and the whole bar is the button. */
+.fold { scroll-margin-top: 68px; margin-top: 10px; }
+:not(.fold) + .fold { margin-top: 56px; }
+.fold > summary {
+  display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px;
+  border: 1px solid var(--panel-border); border-radius: 9px; background: var(--panel);
+  list-style: none; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+}
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.fold .rule { margin-bottom: 0; transition: color 0.15s ease; }
+.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The label keeps the section rule's type and loses its line and margins.
+   A fixed width, so the four descriptions start in one column. */
+.fold .rule { flex: none; min-width: 112px; margin: 0; transition: color 0.15s ease; }
+.fold .rule::after { content: none; }
+.fold-hint { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fold-v {
-  display: flex; justify-content: center; padding-top: 7px; font-size: 20px; line-height: 1;
-  color: var(--muted); transition: color 0.15s ease, transform 0.18s ease;
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; font-size: 15px;
+  border: 1px solid var(--panel-border); border-radius: 7px; background: rgba(255, 255, 255, 0.02);
+  color: var(--muted); transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 .fold-v .ic { transition: transform 0.18s ease; }
-.fold > summary:hover .rule, .fold > summary:hover .fold-v { color: var(--text-strong); }
-.fold:not([open]) > summary:hover .fold-v { transform: translateY(2px); }
+.fold > summary:hover { border-color: #2c3445; background: #141821; }
+.fold > summary:hover .rule { color: var(--text-strong); }
+.fold > summary:hover .fold-v, .fold[open] .fold-v {
+  color: var(--text-strong); border-color: rgba(91, 140, 255, 0.4); background: rgba(91, 140, 255, 0.14);
+}
+.fold[open] .rule { color: var(--text-strong); }
 .fold[open] .fold-v .ic { transform: rotate(180deg); }
-.fold[open] > summary { margin-bottom: 16px; }
+.fold[open] > summary { margin-bottom: 10px; }
+@media (max-width: 520px) {
+  :not(.fold) + .fold { margin-top: 44px; }
+  .fold > summary { padding-left: 14px; }
+  .fold .rule { flex: 1; min-width: 0; }
+  .fold-hint { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .fold .rule, .fold-v, .fold-v .ic { transition: none; }
-  .fold:not([open]) > summary:hover .fold-v { transform: none; }
+  .fold > summary, .fold .rule, .fold-v, .fold-v .ic { transition: none; }
 }
 
 .support { text-align: center; }
