@@ -22,6 +22,8 @@ assets/
     demo/               fixtures for the demos only
       creatures/        creature and boss sprites
       bosses/           Bosses Due's element, protection and stat icons
+      bossforum/        the boss forum's map and info pictures, as the bot draws them
+      stats/            the statistics and boosted-kills charts, as the bot draws them
       effects/          death thumbnails, copied from discord/effects/
       events/           activity thumbnails, copied from discord/events/
       emoji/            the bot's own custom Discord emoji

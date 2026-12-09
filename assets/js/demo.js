@@ -69,6 +69,7 @@ var CUSTOM = {
   raid:       'raid',         /* <:raid:1552190974762033254>       */
   gbe:        'gbe',          /* <:gbe:1557138111601967124>        */
   violentbot: 'violentbot',   /* <:violentbot:1211605302646939689> */
+  analytics:  'analytics',    /* the client's Analytics Selector, on a spawn's Info */
   jadedragonhead: 'jadedragonhead', /* <:jadedragonhead:1551490654490591283> */
   /* The notifications channel's five role icons and the server-save block. */
   inq:        'inq',          /* <:inq:1025103806851199078>        */
@@ -608,6 +609,9 @@ function embedHTML(e, ago) {
          '</div>';
 }
 
+/* Discord marks a link button with this arrow. */
+var EXT = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>';
+
 function buttonsHTML(row, inCard) {
   return '<div class="dc-row' + (inCard ? ' in-card' : '') + '">' + row.map(function (b) {
     /* A label of "" is deliberate: the notifications row is five emoji-only
@@ -622,7 +626,9 @@ function buttonsHTML(row, inCard) {
            (b.disabled ? ' disabled' : '') +
            (b.act ? ' data-act="' + b.act + '"' : '') + '>' +
            (b.emoji ? (UNI[b.emoji] ? uni(b.emoji) : custom(b.emoji)) : '') +
-           (bare ? '' : ' ' + esc(b.label)) + '</' + tag + '>';
+           (b.glyph ? '<span class="g">' + b.glyph + '</span>' : '') +
+           (bare ? '' : ' ' + esc(b.label)) +
+           (b.href ? EXT : '') + '</' + tag + '>';
   }).join('') + '</div>';
 }
 
@@ -641,26 +647,33 @@ function v2HTML(list, ago) {
 }
 function v2Item(x, ago) {
   if (x.t === 'sep') return '<div class="v2-sep"></div>';
-  if (x.t === 'gallery') return '<div class="v2-gal' + (x.sprite ? ' sprite' : '') + '"><img src="' + x.src + '" alt="" data-fb=""></div>';
+  if (x.t === 'gallery') {
+    return '<div class="v2-gal' + (x.sprite ? ' sprite' : '') + '"><img src="' + x.src + '" alt=""' +
+           (x.sprite ? '' : ' data-zoom loading="lazy"') + ' data-fb=""></div>';
+  }
   if (x.t === 'row') return buttonsHTML(x.buttons, true);
   if (x.t === 'select') {
-    return '<div class="v2-sel">' + (x.emoji ? custom(x.emoji) : '') + '<span>' + esc(x.label) + '</span>' +
+    return '<div class="v2-sel">' + (x.emoji ? custom(x.emoji) : '') + (x.glyph ? '<span class="g">' + x.glyph + '</span>' : '') +
+           '<span>' + esc(x.label) + '</span>' +
            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></div>';
   }
+  if (x.t === 'html') return x.html;
   var text = '<div class="dc-md v2-td">' + md(x.md, ago) + '</div>';
   if (x.t === 'text') return text;
   var side = x.thumb ? '<img class="v2-th" src="' + x.thumb + '" alt="" data-fb="">'
-           : x.button ? buttonsHTML([x.button], true) : '';
-  return '<div class="v2-sec' + (x.thumb ? ' th' : '') + '">' + text + side + '</div>';
+           : x.button ? buttonsHTML([x.button], true) : (x.side || '');
+  return '<div class="v2-sec' + (x.thumb || x.side ? ' th' : '') + '">' + text + side + '</div>';
 }
 
 /* Discord answers a button press with an ephemeral message — visible only to
    whoever pressed, and labelled as such. That is the real feedback for a role
    button, which is why the demo shows one instead of inventing a state marker
    on the embed (the embed does not change in Discord either). */
+var EPH_TAG = '<div class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C5.6 5 2 12 2 12s3.6 7 10 7 10-7 10-7-3.6-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/></svg>' +
+              'Only you can see this · <span>Dismiss message</span></div>';
 function ephemeralHTML(text) {
   return '<div class="dc-eph"><div class="body">' + md(text, 0) + '</div>' +
-         '<div class="tag">Only you can see this · <span>Dismiss message</span></div></div>';
+         EPH_TAG + '</div>';
 }
 
 /* A message is one avatar+header block plus its embeds/text/buttons.
@@ -672,24 +685,37 @@ function messageHTML(m, flash) {
             '<img class="av" src="assets/img/avatar.png" alt="" data-fb="">' +
             '<div class="hd">' +
               '<span class="who">Violent Bot</span>' +
-              '<span class="bot">&#10003; BOT</span>' +
+              '<span class="bot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4" /></svg>APP</span>' +
               '<span class="ts">' + clock(m.ago) + '</span>' +
             '</div>');
   if (m.text) h += '<div class="dc-md">' + md(m.text, m.ago) + '</div>';
   (m.embeds || []).forEach(function (e) { h += embedHTML(e, m.ago); });
   if (m.v2) h += v2HTML(m.v2, m.ago);
   if (m.buttons) h += buttonsHTML(m.buttons);
+  if (m.edited) h += '<span class="edited">(edited)</span>';
   if (m.ephemeral) h += ephemeralHTML(m.ephemeral);
   if (m.ephemeralV2) {
-    h += '<div class="dc-eph v2-eph">' + v2HTML(m.ephemeralV2, 0) +
-         '<div class="tag">Only you can see this · <span>Dismiss message</span></div></div>';
+    h += '<div class="dc-eph v2-eph">' + v2HTML(m.ephemeralV2, 0) + EPH_TAG + '</div>';
   }
   return h + '</div>';
 }
 
+/* Discord rules off each calendar day. */
+function dayOf(ago) {
+  var d = new Date(Date.now() - ago * 1000);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
 function messagesHTML(list, flashLast) {
+  var day = null;
   return list.map(function (m, i) {
-    return messageHTML(m, flashLast && i === list.length - 1);
+    var h = '', d = dayOf(m.ago);
+    if (d !== day) {
+      h = '<div class="dc-day"><span>' + d + '</span></div>';
+      day = d;
+      /* A new day always opens with a header, as Discord's does. */
+      if (m.join) { m = Object.create(m); m.join = false; }
+    }
+    return h + messageHTML(m, flashLast && i === list.length - 1);
   }).join('');
 }
 
@@ -697,7 +723,8 @@ function messagesHTML(list, flashLast) {
    7. CHANNEL DEFINITIONS
    Names verbatim from tibia-bot @ dev:
      setup/ChannelService.scala  — every text channel and both categories
-     respawn/RespawnThreads.scala:33 — the spawns forum
+     respawn/RespawnThreads.scala — the spawns forum, in its world's category
+     bossforum/BossForumService.scala — the bosses forum, likewise
    ===================================================================== */
 var CH = {
   online:   { icon: '📈', nm: 'ᴏɴʟɪɴᴇ',
@@ -713,9 +740,13 @@ var CH = {
   levels:   { icon: '💖', nm: 'ʟᴇᴠᴇʟs',
               topic: 'Every advancement on the server.' },
   activity: { icon: '📝', nm: 'ᴀᴄᴛɪᴠɪᴛʏ',
-              topic: 'Guild joins, leaves, swaps, renames and world transfers.' },
+              topic: 'Guild joins, leaves, swaps, renames, world transfers and deleted characters.' },
   stats:    { icon: '📊', nm: 'sᴛᴀᴛɪsᴛɪᴄs',
               topic: 'What the world did yesterday, posted after server save.' },
+  raids:    { icon: '📢', nm: 'ʀᴀɪᴅs',
+              topic: 'Raids as they are announced and start, pooled from Tibia Observer.' },
+  bosses:   { icon: '🐲', nm: 'ʙᴏssᴇs', forum: true,
+              topic: 'A post per boss, likeliest first. Press Not there or Boss found inside a post.' },
   log:      { icon: '🖥️', nm: 'ᴄᴏᴍᴍᴀɴᴅ ʟᴏɢ',
               topic: 'Every command run, and every enemy the bot found on its own.' },
   notify:   { icon: '👑', nm: 'ɴᴏᴛɪғɪᴄᴀᴛɪᴏɴs',
@@ -814,7 +845,13 @@ Demos.deaths = (function () {
              : boss ? 'nemesis'
              : c.side === 'enemy' && lvl >= 250 ? 'fullbless' : '';
 
+    /* A death reaches the bot one to five minutes after it happens in game:
+       tibia.com lists it late, and the bot reads each sheet about once a
+       minute. Its own generator, so the rest of the death is undisturbed. */
+    var lag = between(rng(i * 2749 + 61), 60, 300);
+
     return {
+      lag: lag,
       side: c.side, lvl: lvl, col: col, voc: c.voc, name: c.name, thumb: thumb, exiva: exiva, kind: kind,
       desc: guildLine(c) + verb + ' <t:0:R> at level ' + lvl + '\nby ' + killers + '.'
     };
@@ -824,12 +861,12 @@ Demos.deaths = (function () {
 
   var posted = [];
 
-  /* The whole visible feed is under two minutes old.
-     Violent Bot posts a death about as fast as it can see one, so a
-     channel showing "11 hours ago" reads as a log rather than as a feed
-     that is watching the server right now. Spacing is 5-10s, so eleven
-     rows span roughly 5s to 75s with the average around 40 — which is
-     what detection actually costs. */
+  /* The feed itself is recent: posts land 5-10s apart, so eleven rows
+     reach back a little over a minute, and a channel showing "11 hours
+     ago" would read as a log rather than as a feed watching the server
+     right now. What each embed says is when the character DIED, which is
+     the post's age plus that death's own lag (see make) — so the newest
+     row reads "2 minutes ago", never "5 seconds ago". */
   var SPREAD = { min: 5, gapMin: 5, gapMax: 10, keep: 11 };
 
   (function seed() {
@@ -867,7 +904,8 @@ Demos.deaths = (function () {
         var m = {
           ago: p.ago, join: n > 0,
           text: PING[f.kind] ? '@' + WORLD + ' ' + PING[f.kind] + '@' : null,
-          embeds: [{ color: f.col, title: vc(f.voc) + ' ' + f.name + ' ' + vc(f.voc), desc: d, thumb: f.thumb }]
+          embeds: [{ color: f.col, title: vc(f.voc) + ' ' + f.name + ' ' + vc(f.voc), desc: d, thumb: f.thumb,
+                     tsAgo: p.ago + f.lag }]
         };
         if (f.kind === 'allypk' && !revealed[p.i]) m.buttons = [{ emoji: 'exiva', act: 'exiva:' + p.i }];
         if (f.kind === 'screenshot') {
@@ -985,7 +1023,7 @@ Demos.levels = (function () {
    colours come from presentation/GuildActivity.activityColor.
    ------------------------------------------------------------------ */
 Demos.activity = (function () {
-  var st = { kinds: { join: 1, leave: 1, swap: 1, rename: 1, transfer: 1 } };
+  var st = { kinds: { join: 1, leave: 1, swap: 1, rename: 1, transfer: 1, deleted: 1 } };
   var pool = [], cursor = 0;
 
   var EV = 'assets/img/demo/events/';
@@ -994,7 +1032,8 @@ Demos.activity = (function () {
     swap:     { ally: EV + 'guildswapgreen.png',  enemy: EV + 'guildswapred.png',  neutral: EV + 'guildswapgrey.png' },
     leave:    { ally: EV + 'guildleaveyellow.png', enemy: EV + 'guildleaveyellow.png', neutral: EV + 'guildleaveyellow.png' },
     rename:   { ally: EV + 'namechange.png',      enemy: EV + 'namechange.png',    neutral: EV + 'namechange.png' },
-    transfer: { ally: EV + 'worldtransfergreen.png', enemy: EV + 'worldtransferred.png', neutral: EV + 'worldtransfergrey.png' }
+    transfer: { ally: EV + 'worldtransfergreen.png', enemy: EV + 'worldtransferred.png', neutral: EV + 'worldtransfergrey.png' },
+    deleted:  { ally: EV + 'deleted.png', enemy: EV + 'deleted.png' }
   };
   /* Rename targets. Deliberately outside ROSTER: renaming onto a name
      another character already holds would show two of the same person
@@ -1007,6 +1046,12 @@ Demos.activity = (function () {
     var r = rng(i * 4099 + 31);
     var kind = pick(r, ['join', 'join', 'leave', 'swap', 'rename', 'transfer']);
     var c = charAt(i * STRIDE.activity);
+    /* GuildActivity.deletedText: only a hunted or allied character's deletion
+       is posted, so the slot walks on to the next character who is one. */
+    if (i % 9 === 4) {
+      for (var k = 1; c.side === 'neutral' && k < ROSTER.length; k++) c = charAt(i * STRIDE.activity + k);
+      if (c.side !== 'neutral') kind = 'deleted';
+    }
     var lvl = Math.max(20, c.level + between(r, -4, 4));
 
     /* GuildActivity.activityColor — hunted red, allied green, else yellow.
@@ -1023,6 +1068,10 @@ Demos.activity = (function () {
                                       '](#features)** and joined the guild **[' + pick(r, GUILDS.neutral) + '](#features)**.';
     else if (kind === 'rename') {
       desc = lead + ' changed their **name** to **[' + pick(r, NEW_NAMES) + '](#features)**.';
+    } else if (kind === 'deleted') {
+      desc = lead + ' has been deleted. They were ' + (c.guild
+        ? 'in the **' + label + '** guild **[' + c.guild + '](#features)**.'
+        : 'on the **' + (c.side === 'ally' ? 'allies' : 'hunted') + '** list.');
     } else {
       desc = lead + ' transferred in from **' + pick(r, OTHER_WORLDS) + '**.';
     }
@@ -1080,7 +1129,9 @@ Demos.online = (function () {
         roster.push({
           name: c.name, voc: c.voc, lvl: c.level, side: c.side, guild: c.guild,
           dur: between(r, 60, 21000),
-          levelled: r() < 0.16
+          levelled: r() < 0.16,
+          /* hunted/Unicorns: a hunted player who gains exp but avoids PvP. */
+          unicorn: c.side === 'enemy' && c.level > 300 && r() < 0.3
         });
       }
     });
@@ -1096,7 +1147,7 @@ Demos.online = (function () {
     var masslog = p.side === 'enemy' && p.dur < 600 ? ' :zap:'
                 : p.side === 'enemy' && p.dur > 18000 ? ' :zzz:' : '';
     return vc(p.voc) + ' **' + p.lvl + '** — **[' + p.name + '](#features)** ' +
-           sideIcon(p) + ' ' + duration(p.dur) +
+           sideIcon(p) + (p.unicorn ? ' 🦄' : '') + ' ' + duration(p.dur) +
            (p.levelled ? ' <:levelup:>' : '') + masslog;
   }
   function of(side) { return roster.filter(function (p) { return p.side === side; }); }
@@ -1161,19 +1212,21 @@ Demos.online = (function () {
 
 /* ---------------------------------------------------------------------
    #statistics — StatisticsEmbeds, PvpEmbeds and StatisticsCard. One post
-   after server save: three V2 cards, then the 📊 button.
+   after server save: three V2 cards closing on the pictures the bot draws
+   (docs/mockups/statistics-post.html), then the 📊 button.
    ------------------------------------------------------------------ */
 Demos.stats = (function () {
   var st = { panel: false };
 
+  var PIC = 'assets/img/demo/stats/';
+
   /* StatLines.who — vocation, level, linked name, side icon. */
   function who(c) {
     var icon = sideIcon(c);
-    return vc(c.voc) + ' **' + c.level + '** — **[' + c.name + '](#features)**' + (icon ? ' ' + icon : '');
+    return vc(c.voc) + ' **' + c.level + '** · **[' + c.name + '](#features)**' + (icon ? ' ' + icon : '');
   }
-  function cells() {
-    return [].slice.call(arguments).filter(Boolean).join(' · ');
-  }
+  /* The character, then its figure on a grey line under it. */
+  function two(row, figure) { return row + '\n-# ' + figure; }
   /* StatisticsCard.section: a bold capital label in subtext over its rows. */
   function section(label, rows) {
     return ['-# **' + label.toUpperCase() + '**'].concat(rows).join('\n');
@@ -1191,9 +1244,9 @@ Demos.stats = (function () {
   var board = (function () {
     var r = rng(77003);
     var used = {};
-    function take(minLevel) {
+    function take(minLevel, side) {
       var eligible = ROSTER.filter(function (c) {
-        return !used[c.name] && c.level >= (minLevel || 0);
+        return !used[c.name] && c.level >= (minLevel || 0) && (!side || c.side === side);
       });
       var c = eligible.length ? eligible[Math.floor(r() * eligible.length)] : someone(r);
       used[c.name] = 1;
@@ -1201,7 +1254,7 @@ Demos.stats = (function () {
     }
     var gains = [], losses = [];
     var xp = 44000000;
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 6; i++) {
       gains.push({ c: take(300), xp: xp });
       xp = Math.round(xp * (0.82 + r() * 0.1));
     }
@@ -1211,57 +1264,27 @@ Demos.stats = (function () {
       lost = Math.round(lost * 0.45);
     }
     return { gains: gains, losses: losses, skill: take(300),
-             fraggers: [take(250), take(250), take(250)],
-             repeat: take(250), topKill: take(400), allyKill: take(300) };
+             fraggers: [take(250, 'ally'), take(250, 'ally'), take(250, 'enemy')],
+             repeat: take(250, 'enemy'), topKill: take(400, 'enemy'), allyKill: take(300, 'ally') };
   })();
 
-  /* The day's frags as presentation/Bars reads them. */
-  var FRAGS = {
-    enemiesKilled: 14, enemyLevels: 5600,
-    alliesKilled: 6,   allyLevels: 2100,
-    referenceLevel: 250,
-    ceiling: 110
-  };
+  function gainLine(g, icon) { return two(who(g.c), icon + ' **' + num(g.xp) + '**'); }
 
-  /* presentation/Bars.split: how much is coloured is the day's size on a
-     log scale; where the colour changes is who won. */
-  function weigh(levels, deaths, reference) {
-    return levels > 0 ? levels / Math.max(1, reference) : deaths;
-  }
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-
-  function bar(f, segments) {
-    segments = segments || 12;
-    var left = weigh(f.enemyLevels, f.enemiesKilled, f.referenceLevel);
-    var right = weigh(f.allyLevels, f.alliesKilled, f.referenceLevel);
-    var total = left + right;
-    var filled = total <= 0 ? 0
-      : clamp(Math.round(Math.log(1 + total) / Math.log(1 + Math.max(2, f.ceiling)) * segments), 1, segments);
-    var leftSegments = total <= 0 ? 0
-      : clamp(Math.round(left / total * filled), left > 0 ? 1 : 0, filled - (right > 0 ? 1 : 0));
-    var out = '';
-    for (var i = 0; i < segments; i++) {
-      var colour = i < leftSegments ? 'green' : i < filled ? 'red' : 'empty';
-      var shape = i === 0 ? 'start' : i === segments - 1 ? 'end' : 'mid';
-      out += '<:' + colour + '_' + shape + ':>';
-    }
-    return out;
-  }
-
-  function gainLine(g, icon) { return cells(who(g.c), icon + ' **' + num(g.xp) + '**'); }
-
+  /* blocks: markdown, or { pic } for one of the bot's drawn pictures. */
   function card(colour, blocks) {
     var items = [];
     blocks.forEach(function (b, i) {
       if (i) items.push({ t: 'sep' });
-      items.push({ t: 'text', md: b });
+      items.push(b.pic ? { t: 'gallery', src: PIC + b.pic } : { t: 'text', md: b });
     });
     return { t: 'card', accent: colour, items: items };
   }
 
   /* StatisticsPanelCard for PanelView.First: today's experience, ranked. */
   function panel() {
-    var rows = board.gains.map(function (g, i) { return '**' + (i + 1) + '.** ' + gainLine(g, XP_UP); });
+    var rows = board.gains.map(function (g, i) {
+      return '**' + (i + 1) + '.** ' + who(g.c) + ' · ' + XP_UP + ' **' + num(g.xp) + '**';
+    });
     return [{ t: 'card', accent: C.green, items: [
       { t: 'text', md: '## 📊 [Top Experience · Today](#features)\n-# Experience gained over the day to the last server save, as the day\'s post has it.' },
       { t: 'sep' },
@@ -1273,38 +1296,32 @@ Demos.stats = (function () {
   }
 
   function build() {
+    /* StatisticsEmbeds.build: the day's rows, then SideExpChart.day and the
+       vocation rings as pictures. */
     var world = card(C.green, [
       '## <a:news:> [' + day + '](#features)',
       section('Top Experience Gained', board.gains.map(function (g) { return gainLine(g, XP_UP); })),
       section('Top Experience Lost', board.losses.map(function (g) { return gainLine(g, XP_DOWN); })),
-      section('Top Skill Advancement', [cells(who(board.skill), '<a:skillshield:> Shielding level **121**')])
+      section('Top Skill Advancement', [two(who(board.skill), '<a:skillshield:> shielding level **121**')]),
+      { pic: 'sides.webp' },
+      { pic: 'vocations.webp' }
     ]);
 
+    /* PvpEmbeds.build, closing on PvpChart. */
     var pvp = card(C.red, [
-      ['## :dagger: PVP', bar(FRAGS),
-       '**' + FRAGS.enemiesKilled + '** enemies killed vs **' + FRAGS.alliesKilled + '** allies killed'].join('\n'),
-      section('Most Kills', [5, 4, 3].map(function (n, i) { return cells(who(board.fraggers[i]), '**' + n + ' kills**'); })),
-      section('Most Deaths', [cells(who(board.repeat), '**3 deaths**')]),
+      '## :dagger: PVP',
+      section('Most Kills', [3, 2, 2].map(function (n, i) { return two(who(board.fraggers[i]), ':crossed_swords: **' + n + ' kills**'); })),
+      section('Most Deaths', [two(who(board.repeat), '💀 **3 deaths**')]),
+      section('Most Exp Lost', [two(who(board.repeat), XP_DOWN + ' **38,412,880**')]),
       section('Top Enemy Killed', [who(board.topKill), '-# [view](#features)']),
-      section('Top Ally Killed', [who(board.allyKill), '-# [view](#features)'])
+      section('Top Ally Killed', [who(board.allyKill), '-# [view](#features)']),
+      { pic: 'pvp.webp' }
     ]);
 
-    /* statistics/SpecialKills: the emoji leads, then the count, then the
-       name; `nameFor` is plural only where the boss has a plural. */
+    /* StatisticsEmbeds.creatureStats: KillStatsChart alone under the title. */
     var kills = card(C.yellow, [
       '## <:creature:> Kill Statistics',
-      section('Creatures', [
-        '**184,207** [Flimsy Lost Souls](#features)',
-        '**91,442** [Cobra Assassins](#features)',
-        '**64,018** [Burster Spectres](#features)',
-        '**41,330** [Grim Reapers](#features)'
-      ]),
-      section('Special Kills', [
-        '<a:plunder:> **7** [Plunder Patriarches](#features)',
-        "<a:soulwar:> **2** [Goshnar's Megalomania](#features)",
-        '<a:bakragore:> **3** [Bakragores](#features)',
-        '<a:primal:> **1** [The Primal Menace](#features)'
-      ])
+      { pic: 'kills.webp' }
     ]);
 
     var msg = { ago: 7400, v2: [world, pvp, kills, { t: 'row', buttons: [{ style: 'secondary', emoji: 'bar_chart', act: 'more' }] }] };
@@ -1329,10 +1346,11 @@ Demos.stats = (function () {
    #notifications — ChannelService.rebuildNotifications. Four Components
    V2 cards, top to bottom: DashboardCard, CooldownEmbeds.tracker,
    RoleCard.card and ServerSaveCard, the last deleted and reposted at every
-   server save so it stays the newest.
+   server save so it stays the newest, with the alerts and boosted-kills
+   buttons under it.
    ------------------------------------------------------------------ */
 Demos.notify = (function () {
-  var st = { roles: {}, reply: null, stamps: {}, panel: null, alerts: false };
+  var st = { roles: {}, reply: null, stamps: {}, panel: null, alerts: false, kills: false };
 
   /* RoleCard rows, in order. Masslog and Bounty open forms instead of
      toggling a role. */
@@ -1396,6 +1414,18 @@ Demos.notify = (function () {
     ] }];
   }
 
+  /* BoostedKillsCard: the 📈 beside the alerts button, only for whoever pressed. */
+  function killsPanel() {
+    return [{ t: 'card', accent: C.yellow, items: [
+      { t: 'text', md: '### <:gbe:> [' + WORLD + '](#features)' },
+      { t: 'text', md: '## <:levelup:> Boosted · 7 days\n-# Kills on **' + WORLD + "** as of <t:-22000:R>. Today's come in tomorrow." },
+      { t: 'sep' },
+      { t: 'gallery', src: 'assets/img/demo/stats/boosted-week.webp' },
+      { t: 'sep' },
+      { t: 'select', glyph: '📅', label: '7 days' }
+    ] }];
+  }
+
   function serverSave() {
     function block(label, mark, name, thumb) {
       return { t: 'sec', thumb: thumb, md: '-# ' + smallCaps(label) + '\n### <:indent:>' + mark + ' ' + name };
@@ -1404,7 +1434,9 @@ Demos.notify = (function () {
       block('Boosted boss', '<:archfoe:>', '**[The Sandking](#features)**', creatureImg('The_Sandking')),
       block('Boosted creature', '<:levelup:>', '**[Death Blob](#features)**', creatureImg('Death_Blob')),
       block('Rashid can be found in', '<:gold:>', '**[Carlin](#features)**', creatureImg('Rashid')),
+      block('Yasir can be found in', '<:gold:>', '**[Liberty Bay](#features)**', creatureImg('Yasir')),
       block('Dream Courts boss in ' + WORLD, '<a:dreamscar:>', '**[Izcandar the Banished](#features)**', creatureImg('Izcandar_the_Banished')),
+      block('Mini world change', '<:raid:>', '**[Fury Gate](#features)**', creatureImg('Furyosa')),
       block('Drome cycle ends', '<:drome:>', '<t:190000:R>', creatureImg('Phant'))
     ];
     var items = [];
@@ -1433,12 +1465,14 @@ Demos.notify = (function () {
           })) }] },
         { ago: 6 * 3600, v2: [
             { t: 'card', items: serverSave() },
-            { t: 'row', buttons: [{ style: 'primary', emoji: 'raid', act: 'alerts' }] }
+            { t: 'row', buttons: [{ style: 'primary', emoji: 'raid', act: 'alerts' },
+                                  { style: 'primary', glyph: '📈', act: 'kills' }] }
           ] }
       ];
       if (st.panel) msgs[1].ephemeralV2 = panel(item(st.panel));
       if (st.reply) msgs[2].ephemeral = st.reply;
       if (st.alerts) msgs[3].ephemeralV2 = alertsPanel();
+      if (st.kills) msgs[3].ephemeralV2 = killsPanel();
       return msgs;
     },
     tick: null,
@@ -1446,7 +1480,8 @@ Demos.notify = (function () {
       var parts = a.split(':');
       if (parts[0] === 'cd-open') { st.panel = parts[1]; return true; }
       if (parts[0] === 'cd-mark') { st.stamps[parts[1]] = Date.now(); return true; }
-      if (parts[0] === 'alerts') { st.alerts = true; return true; }
+      if (parts[0] === 'alerts') { st.alerts = true; st.kills = false; return true; }
+      if (parts[0] === 'kills') { st.kills = true; st.alerts = false; return true; }
       if (parts[0] !== 'role') return false;
       var r = ROLES.filter(function (x) { return x.id === parts[1]; })[0];
       if (!r) return false;
@@ -1568,10 +1603,11 @@ Demos.spawns = (function () {
         button: { style: 'success', label: 'Claim', emoji: 'daily' } },
       { t: 'gallery', src: 'assets/img/demo/respawn-codes.png' }
     ] },
+    /* Book and Config as icons, then the dashboard last. */
     { t: 'row', buttons: [
-      { style: 'secondary', label: 'Book', emoji: 'calendar' },
-      { style: 'secondary', label: 'Dashboard', emoji: 'globe', href: '#dashboard' },
-      { style: 'secondary', label: 'Config', emoji: 'gear' }
+      { style: 'secondary', emoji: 'calendar' },
+      { style: 'secondary', emoji: 'gear' },
+      { style: 'link', emoji: 'violentbot', href: '#dashboard' }
     ] }
   ];
 
@@ -1608,9 +1644,13 @@ Demos.spawns = (function () {
     parts.push({ t: 'gallery', src: creatureImg(s.creature), sprite: true });
     return [
       { t: 'card', accent: c ? C.red : C.free, items: parts },
+      /* RespawnThreads.cardButtons: a spawn's buttons all say what they are. */
       { t: 'row', buttons: [
-        { style: 'secondary', label: 'Bookings', emoji: 'calendar' },
-        { style: 'secondary', label: 'Config', emoji: 'gear' }
+        { style: 'primary', label: 'Bookings', emoji: 'calendar' },
+        { style: 'secondary', label: 'Info', emoji: 'analytics' },
+        { style: 'secondary', label: 'High Scores', glyph: '🏆' },
+        { style: 'secondary', label: 'Config', emoji: 'gear' },
+        { style: 'link', label: 'Dashboard', emoji: 'violentbot', href: '#dashboard' }
       ] }
     ];
   }
@@ -1647,7 +1687,7 @@ Demos.spawns = (function () {
 
       /* Pinned: Discord floats it above everything else in the forum. */
       var boardOpen = st.open === 'board';
-      var board = '<div class="fr-post pinned" data-spawn="board" aria-expanded="' + boardOpen + '">' +
+      var board = '<div class="fr-post pinned" data-post="board" aria-expanded="' + boardOpen + '">' +
         '<div>' +
           '<span class="pin">' + uni('pushpin') + ' Pinned</span>' +
           '<div class="pt">' + md(':calendar: Respawn Claims', 0) + '</div>' +
@@ -1662,7 +1702,7 @@ Demos.spawns = (function () {
         var c = SpawnState.isHeld(s.code) ? row : null;
         var booked = (row.state === 'booked' || row.state === 'confirmed') ? row : null;
         var open = st.open === s.code;
-        var h = '<div class="fr-post" data-spawn="' + s.code + '" aria-expanded="' + open + '">' +
+        var h = '<div class="fr-post" data-post="' + s.code + '" aria-expanded="' + open + '">' +
           '<div>' +
             '<span class="pill ' + (c ? 'claimed' : 'free') + '">' +
               '<span class="dot" style="background:' + (c ? '#da373c' : '#2ecc71') + '"></span>' +
@@ -1696,22 +1736,361 @@ Demos.spawns = (function () {
   };
 })();
 
+/* ---------------------------------------------------------------------
+   #raids — presentation/ObserverEmbeds (areaCard, subareaCard,
+   startedCard), observer/ObserverRaidPoller. One message per raid, edited
+   as the raid unfolds: the area, then the place, then the start with its
+   creatures and broadcasts (docs/mockups/raid-alerts.html).
+
+   Opening the channel replays that: the three stages land a beat apart on
+   the one message, which is the thing the channel does that a list of
+   finished raids cannot show.
+   ------------------------------------------------------------------ */
+Demos.raids = (function () {
+  var st = { stage: 0 }, run = 0;
+
+  function label(t) { return '-# **' + t.toUpperCase() + '**'; }
+  function bullet(name, when) { return '• [' + name + '](#features)' + (when ? ' ' + when : ''); }
+  function hhmm(ago) {
+    var d = new Date(Date.now() - ago * 1000);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  var ALERTS = { t: 'sec', md: '-# Raid alerts in your DMs', button: { style: 'primary', emoji: 'raid' } };
+
+  /* raidtypes.json 229, as it stood once it had run its course. */
+  function finished() {
+    var ago = 5 * 3600 + 900;
+    return { ago: ago, edited: true, v2: [{ t: 'card', accent: C.yellow, items: [
+      { t: 'sec', thumb: creatureImg('Giant_Spider'),
+        md: label('Raid started') + '\n### <:raid:> [Giant Spiders on Plains of Havoc](#features)\n' +
+            '-# **🗺️ Plains of Havoc**\n-# **Raid started:** <t:-' + ago + ':R>' },
+      { t: 'sep' },
+      { t: 'text', md: label('Creatures') + '\n' + bullet('Giant Spider') },
+      { t: 'sep' },
+      { t: 'text', md: label('Broadcasts') + '\n' +
+          hhmm(ago) + ' **The mating season of the giant spiders is at hand. Leave the plains of havoc as fast as you can.**\n' +
+          hhmm(ago - 180) + ' **Giant spiders have gathered on the plains of havoc for their mating season. Beware!**' },
+      { t: 'sep' }, ALERTS
+    ] }] };
+  }
+
+  /* raidtypes.json 55. Kharos holds one raid only, so the place names it. */
+  function live() {
+    var items;
+    if (st.stage === 0) {
+      items = [{ t: 'text', md: label('Imminent raid') + '\n### <:raid:> Vandura\n-# **Subarea reveals:** <t:2580:R>' }];
+    } else if (st.stage === 1) {
+      items = [
+        { t: 'sec', thumb: creatureImg('Ferumbras'),
+          md: label('Subarea revealed') + '\n### <:raid:> [Ferumbras in the Citadel](#features)\n' +
+              '-# **🗺️ Kharos**\n-# **Raid starts:** <t:840:R>' },
+        { t: 'sep' },
+        { t: 'text', md: label('Creatures') + '\n' + bullet('Ferumbras', '<t:2040:R>') }
+      ];
+    } else {
+      items = [
+        { t: 'sec', thumb: creatureImg('Ferumbras'),
+          md: label('Raid started') + '\n### <:raid:> [Ferumbras in the Citadel](#features)\n' +
+              '-# **🗺️ Kharos**\n-# **Raid started:** <t:-8:R>' },
+        { t: 'sep' },
+        { t: 'text', md: label('Creatures') + '\n' + bullet('Ferumbras', '<t:1080:R>') },
+        { t: 'sep' },
+        { t: 'text', md: label('Broadcasts') + '\n' + hhmm(8) +
+            " **The seals on Ferumbras' old citadel are glowing. Prepare for HIS return, mortals.**" },
+        { t: 'sep' }, ALERTS
+      ];
+    }
+    return { ago: 20, edited: st.stage > 0, v2: [{ t: 'card', accent: C.yellow, items: items }] };
+  }
+
+  return {
+    ch: 'raids',
+    build: function () {
+      return [
+        { ago: 6 * 86400, embeds: [{ color: C.brand, desc:
+            '💬 This channel shows raids as they are announced and start on this world.\n\n' +
+            'Raids are pooled from every member who has linked their Tibia Observer with the **`/observer`** command.\n\n' +
+            "Press <:raid:> on a raid once it has started to have raids DM'd to you." }] },
+        finished(),
+        live()
+      ];
+    },
+    tick: null,
+    onEnter: function (step) {
+      var mine = ++run;
+      st.stage = 0;
+      step(0);
+      setTimeout(function () { if (mine === run) step(1); }, 2200);
+      setTimeout(function () { if (mine === run) step(2); }, 4600);
+    },
+    setStep: function (n) { st.stage = n; }
+  };
+})();
+
+/* ---------------------------------------------------------------------
+   #bosses — bossforum/BossForumService, presentation/BossForumCards and
+   BossTilePicture (docs/mockups/bosses-forum.html). A forum per world: a
+   post per boss with its Bosses Due tile as the picture, and Bosses Due
+   itself pinned. The bot draws the tile as a PNG; here it is drawn in CSS
+   from the same parts.
+
+   Not there and Boss found work, on the open post: a check is listed
+   under the map, and a find turns the post gold. The bot asks "Found?"
+   before it believes a find; the demo takes the press at its word.
+   ------------------------------------------------------------------ */
+Demos.bosses = (function () {
+  var st = { filter: 'all', open: null, looks: {}, found: {} };
+  var PIC = 'assets/img/demo/bossforum/';
+  var STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.75l-6.17 3.24 1.18-6.87-5-4.87 6.9-1 3.09-6.25 3.09 6.25 6.9 1-5 4.87 1.18 6.87z"/></svg>';
+
+  /* Rows from bosses.json, with made-up odds. `looks` is [minutes ago, who].
+     Ferumbras is in his window: #raids shows his raid arriving. */
+  var LIST = [
+    { n: 'Arachir the Ancient One', f: 'Arachir_the_Ancient_One', cat: 'Vampire Lords', city: 'Darashia', win: [6, 8], band: 'high', odds: 74, killed: 7,
+      looks: [[20, 'brasslatch'], [65, 'fernwick'], [120, 'copperseam']] },
+    { n: 'Grandfather Tridian', f: 'Grandfather_Tridian', cat: 'Other', city: 'Liberty Bay', win: [6, 8], band: 'high', odds: 61, killed: 7,
+      found: { at: 35, by: 'tallowdrip' } },
+    { n: 'Zushuka', f: 'Zushuka', cat: 'Profitable', city: 'Svargrond', win: [19, 28], band: 'high', odds: 58, killed: 31 },
+    { n: 'Ocyakao', f: 'Ocyakao', cat: 'Profitable', city: 'Svargrond', win: [16, 25], band: 'high', odds: 52, killed: 21,
+      looks: [[48, 'paperwolf']] },
+    { n: 'Furyosa', f: 'Furyosa', cat: 'Profitable', city: 'Fury Gate', win: [14, 28], band: 'high', odds: 38, killed: 16, mwc: 'Fury Gate near Venore' },
+    { n: 'Ferumbras', f: 'Ferumbras', cat: 'World Bosses', city: 'Liberty Bay', win: [162, 174], band: 'low', odds: 22, killed: 168 },
+    { n: 'The Old Whopper', f: 'The_Old_Whopper', cat: 'Stealth Ring', city: 'Edron', win: [5, 9], band: 'low', odds: 20, killed: 6 },
+    { n: 'The Pale Count', f: 'The_Pale_Count', cat: 'Profitable', city: 'Darashia', win: [16, 29], band: 'low', odds: 12, killed: 18 },
+    { n: 'Dracola', f: 'Dracola', cat: 'POI', city: 'Pits of Inferno', win: [14, 20], band: 'low', odds: 7, killed: 15 },
+    { n: 'Omrafir', f: 'Omrafir', cat: 'Profitable', city: 'Roshamuul', win: [14, 27], band: 'none', odds: 0, killed: 8, dueIn: 6 }
+  ];
+  var EDGE = { found: '#f0c75e', high: '#3ecf8e', low: '#e0563e', none: 'rgba(124,134,152,0.4)' };
+  var TAGS = { found: '⭐ Found today', high: '🟢 High chance', low: '🔴 Low chance', mwc: '🌐 Mini world change' };
+
+  /* Minutes since the last server save, 10:00 CET: when the bot last moved
+     every due boss up the forum. */
+  var saveAgo = (function () {
+    var d = new Date();
+    var m = d.getUTCHours() * 60 + d.getUTCMinutes() - 8 * 60;
+    return m < 0 ? m + 1440 : m;
+  })();
+
+  function foundOf(b) { return st.found[b.n] || b.found || null; }
+  function bandOf(b) { return foundOf(b) ? 'found' : b.band; }
+  function looksOf(b) { return (st.looks[b.n] || []).concat(b.looks || []); }
+  function short(mins) {
+    return mins < 60 ? Math.max(1, mins) + 'm ago' : mins < 1440 ? Math.round(mins / 60) + 'h ago' : Math.round(mins / 1440) + 'd ago';
+  }
+  /* A find moves its post up at once; the rest moved at server save, least
+     likely first, so the likeliest is the most recent. */
+  function activity(b) {
+    var f = foundOf(b);
+    if (f) return Math.min(f.at, saveAgo);
+    if (b.band === 'none') return saveAgo + 2 * 1440;
+    return saveAgo;
+  }
+  function ordered() {
+    return LIST.slice().sort(function (x, y) {
+      var fx = foundOf(x) ? 0 : 1, fy = foundOf(y) ? 0 : 1;
+      return fx - fy || y.odds - x.odds;
+    });
+  }
+
+  function status(b) {
+    var f = foundOf(b);
+    if (f) return '<span class="st found">' + STAR + 'found</span>';
+    if (looksOf(b).length) return '<span class="st">🔍 checked</span>';
+    if (b.mwc) return '<span class="st">🌐 ' + esc(b.mwc) + '</span>';
+    if (b.dueIn) {
+      var due = new Date(Date.now() + b.dueIn * 86400000);
+      return '<span class="st">due ' + due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</span>';
+    }
+    return '';
+  }
+  /* BossTilePicture: chance, the boss, what is known, and the band's edge. */
+  function tile(b) {
+    var band = bandOf(b);
+    var chip = band === 'found' ? '<span class="pchip found">' + STAR + '</span>'
+             : '<span class="pchip ' + band + '">' + b.odds + '%</span>';
+    return '<div class="bt-pic' + (band === 'none' ? ' quiet' : '') + (band === 'found' ? ' found' : '') + '" style="--edge:' + EDGE[band] + '">' +
+           chip + '<div class="tspr"><img src="' + creatureImg(b.f) + '" alt="" data-fb=""></div>' + status(b) + '<i class="edge"></i></div>';
+  }
+  /* BossTilePicture.dashboardCard: Bosses Due's own tile. */
+  var DASH_TILE = '<div class="bt-pic dash" style="--edge:#b072ff"><img class="face" src="assets/img/avatar.png" alt="">' +
+                  '<span class="k">violentbot.xyz</span><span class="t">Bosses Due</span>' +
+                  '<span class="s">Every boss, where to look<br>and what it drops</span><i class="edge"></i></div>';
+
+  function tagsOf(b) {
+    var band = bandOf(b), out = [];
+    if (TAGS[band]) out.push(TAGS[band]);
+    if (b.mwc && band !== 'found') out.unshift(TAGS.mwc);
+    out.push(b.cat);
+    return out;
+  }
+  function pills(b) {
+    return '<div class="tgs">' + tagsOf(b).map(function (t) { return '<span class="fr-pill">' + esc(t) + '</span>'; }).join('') + '</div>';
+  }
+  function matches(b) {
+    if (st.filter === 'all') return true;
+    if (st.filter === 'mwc') return !!b.mwc;
+    return bandOf(b) === st.filter;
+  }
+
+  function gallery() {
+    var shown = ordered().filter(matches);
+    var due = LIST.filter(function (b) { return b.band !== 'none' && !foundOf(b); }).length;
+    function tag(key, text) {
+      return '<button class="fr-tag" data-tag="' + key + '" aria-pressed="' + (st.filter === key) + '">' + text + '</button>';
+    }
+    var bar = '<div class="fr-bar">' + tag('all', 'All') + tag('found', TAGS.found) + tag('high', TAGS.high) +
+              tag('low', TAGS.low) + tag('mwc', TAGS.mwc) + '<span class="fr-count">' + due + ' due today</span></div>';
+    var pinned = st.filter !== 'all' ? '' :
+      '<div class="bt" data-post="pinned">' + DASH_TILE +
+        '<div class="meta"><div class="ttl">🐲 Boss Check System</div>' +
+        '<div class="ft"><span>' + uni('pushpin') + ' Pinned</span><span>' + short(saveAgo) + '</span></div></div></div>';
+    var tiles = shown.map(function (b) {
+      return '<div class="bt" data-post="' + LIST.indexOf(b) + '">' + tile(b) +
+               '<div class="meta"><div class="ttl">' + esc(b.n) + '</div>' + pills(b) +
+               '<div class="ft"><span>' + short(activity(b)) + '</span></div></div></div>';
+    }).join('');
+    if (!shown.length) return bar + '<div class="dc-empty"><b>Nothing here.</b><br>No boss carries that tag right now.</div>';
+    return bar + '<div class="bt-grid">' + pinned + tiles + '</div>';
+  }
+
+  function head(title, tags) {
+    return '<div class="th-bar"><button class="th-back" data-act="back" aria-label="Back to the forum">' +
+           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+           '<div class="th-t"><div class="th-title">' + title + '</div>' + (tags || '') + '</div></div>';
+  }
+  var DASH_BTN = { style: 'link', emoji: 'violentbot', href: '#dashboard' };
+
+  /* BossForumCards.post, then .info: the tile's card, and under it where
+     the boss stands, what it is and drops, and who has looked. */
+  function post(b) {
+    var i = LIST.indexOf(b), f = foundOf(b), band = bandOf(b), file = b.f;
+    var lead = f ? '⭐ **Found** <t:-' + (f.at * 60 || 5) + ':R> by @' + f.by + '@'
+                 : '**' + b.odds + '%** today · killed ' + b.killed + ' days ago' +
+                   (b.dueIn ? ' · due in ' + b.dueIn + ' days' : '');
+    var card = { t: 'card', accent: EDGE[band], items: [
+      { t: 'sec', side: '<div class="tn">' + tile(b) + '</div>',
+        md: '### <:boss:> ' + b.n + '\n' + lead + '\n-# every ' + b.win[0] + '–' + b.win[1] + ' days' +
+            (b.mwc ? '\n-# 🌐 ' + b.mwc : '') }
+    ] };
+
+    var items = [
+      { t: 'sec', md: '### 📍 ' + b.city, button: DASH_BTN },
+      { t: 'gallery', src: PIC + 'spot-' + file + '.webp' },
+      { t: 'sep' },
+      { t: 'gallery', src: PIC + 'info-' + file + '.webp' }
+    ];
+    if (!f) {
+      var looks = looksOf(b);
+      items.push({ t: 'sep' }, { t: 'text', md: '**Checked since server save**\n' + (looks.length
+        ? looks.map(function (l) { return '🔍 <t:-' + (l[0] * 60 || 5) + ':R> · @' + l[1] + '@'; }).join('\n')
+        : '-# No checks since server save') });
+    }
+    var buttons = [
+      f ? { style: 'secondary', glyph: '💨', label: 'Despawned' }
+        : { style: 'secondary', glyph: '🔍', label: 'Not there', act: 'look:' + i },
+      { style: 'success', glyph: '📢', label: 'Boss found', act: 'found:' + i, disabled: !!f },
+      { style: 'secondary', glyph: '🗺️' },
+      { style: 'secondary', glyph: '⭐' },
+      { style: 'secondary', emoji: 'gear' }
+    ];
+    return head(esc(b.n), pills(b)) + messagesHTML([
+      { ago: 30 * 86400, v2: [card] },
+      { ago: 30 * 86400, join: true, edited: true,
+        v2: [{ t: 'card', accent: EDGE[band], items: items }, { t: 'row', buttons: buttons }] }
+    ]);
+  }
+
+  /* BossForumCards.pinned: the world, its link card, then every boss found
+     or due, each a link to its post. */
+  function pinned() {
+    function row(b) {
+      return '<:boss:> **[' + b.n + '](#boss-' + LIST.indexOf(b) + ')**';
+    }
+    var found = LIST.filter(foundOf), due = ordered().filter(function (b) { return !foundOf(b) && b.band !== 'none'; });
+    function group(band, title) {
+      var rows = due.filter(function (b) { return b.band === band; });
+      return rows.length ? [{ t: 'sep' }, { t: 'text', md: '**' + title + '**\n' + rows.map(function (b) {
+        return row(b) + ' · **' + b.odds + '%**' + (b.mwc ? ' · 🌐 ' + b.mwc : '');
+      }).join('\n') }] : [];
+    }
+    var items = [
+      { t: 'text', md: '### <:gbe:> ' + WORLD },
+      { t: 'html', html: '<div class="tn wide">' + DASH_TILE + '</div>' },
+      { t: 'text', md: found.length
+          ? '**⭐ Found today:**\n' + found.map(function (b) { return row(b) + ' <t:-' + (foundOf(b).at * 60 || 5) + ':R>'; }).join('\n')
+          : '-# Nothing found yet today.' }
+    ].concat(group('high', '🟢 High chance'), group('low', '🔴 Low chance'));
+    return head('🐲 Boss Check System', '<div class="tgs"><span class="fr-pill">' + uni('pushpin') + ' Pinned</span></div>') +
+           messagesHTML([{ ago: 30 * 86400, edited: true,
+             v2: [{ t: 'card', accent: C.purple, items: items }, { t: 'row', buttons: [DASH_BTN] }] }]);
+  }
+
+  return {
+    ch: 'bosses',
+    forum: true,
+    fromTop: true,
+    build: function () {
+      if (st.open === 'pinned') return pinned();
+      if (st.open != null) return post(LIST[st.open]);
+      return gallery();
+    },
+    tick: null,
+    act: function (a) {
+      var parts = a.split(':'), b = LIST[parts[1]];
+      if (a === 'back') { st.open = null; return 'top'; }
+      if (!b) return false;
+      if (parts[0] === 'look') { (st.looks[b.n] = st.looks[b.n] || []).unshift([0, 'you']); return true; }
+      if (parts[0] === 'found') { st.found[b.n] = { at: 0, by: 'you' }; return true; }
+      return false;
+    },
+    setFilter: function (f) { st.filter = f; },
+    /* A post opens over the forum, as a thread does, and starts at its top. */
+    toggleOpen: function (key) {
+      st.open = key === 'pinned' ? 'pinned' : LIST[key] ? +key : null;
+      return 'top';
+    }
+  };
+})();
+
 /* =====================================================================
    9. SHELL
    ===================================================================== */
 var Shell = (function () {
   var el = {}, active = 'deaths', timer = null, live = true, atBottom = true;
 
+  /* Both forums sit in their world's category now; only the command log
+     and the notifications are the bot's own. */
   var ORDER = [
     { cat: function () {
         var c = Demos.online.counts();
         return WORLD + '・🤍' + c.a + '💀' + c.e;
       } },
     'online', 'allies', 'enemies', 'neutrals',
-    'deaths', 'levels', 'activity', 'stats',
+    'deaths', 'levels', 'activity', 'stats', 'raids', 'bosses', 'spawns',
     { cat: function () { return 'Violent Bot'; } },
-    'log', 'notify', 'spawns'
+    'log', 'notify'
   ];
+
+  var ICON = {
+    text:  '<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg>',
+    forum: '<svg class="ci fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm16 5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-4a2 2 0 0 1-1.7-1H16a4 4 0 0 0 4-4V9z"/></svg>',
+    caret: '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+  };
+  function iconFor(id) { return CH[id].forum ? ICON.forum : ICON.text; }
+
+  /* The channels a reader is NOT in keep going, as they would in a real
+     server: a busy one turns white, and #deaths picks up a ping badge now
+     and then, since it is the one that mentions roles. Opening a channel
+     reads it. Only the feeds do this; a board does not gain posts. */
+  var unread = {}, BUSY = ['deaths', 'levels', 'activity', 'deaths'], murmurs = 0;
+  function murmur() {
+    var r = rng((murmurs += 1) * 7741 + 5);
+    var id = pick(r, BUSY);
+    if (id === active) return;
+    var u = unread[id] || (unread[id] = { pings: 0 });
+    if (id === 'deaths' && r() < 0.5) u.pings++;
+    sidebar();
+  }
 
   function chanName(id) {
     var c = CH[id], n = Demos.online.counts();
@@ -1736,11 +2115,13 @@ var Shell = (function () {
   function sidebar() {
     el.chans.innerHTML = visibleChannels().map(function (x) {
       if (typeof x !== 'string') {
-        return '<div class="dc-cat"><span class="arrow">▼</span>' + esc(x.cat()) + '</div>';
+        return '<div class="dc-cat">' + ICON.caret + '<span>' + esc(x.cat()) + '</span></div>';
       }
-      return '<button class="dc-chan" data-id="' + x + '" aria-current="' + (x === active) + '">' +
-               '<span class="h">' + (CH[x].forum ? '≡' : '#') + '</span>' +
-               '<span class="nm">' + esc(chanName(x)) + '</span></button>';
+      var u = unread[x];
+      return '<button class="dc-chan' + (u ? ' unread' : '') + '" data-id="' + x + '" aria-current="' + (x === active) + '">' +
+               iconFor(x) + '<span class="nm">' + esc(chanName(x)) + '</span>' +
+               (u && u.pings ? '<span class="ping" aria-label="' + u.pings + ' mentions">' + u.pings + '</span>' : '') +
+             '</button>';
     }).join('');
 
     el.strip.innerHTML = visibleChannels().filter(function (x) { return typeof x === 'string'; })
@@ -1759,7 +2140,9 @@ var Shell = (function () {
     var d = demoFor(active);
     el.name.textContent = chanName(active);
     el.topic.textContent = CH[active].topic;
-    el.hash.textContent = CH[active].forum ? '≡' : '#';
+    el.hash.innerHTML = iconFor(active);
+    /* A forum has no message box; a bot's channel has one nobody may use. */
+    el.main.setAttribute('data-kind', d.forum ? 'forum' : 'text');
 
     if (d.forum) {
       el.feed.innerHTML = d.build();
@@ -1804,8 +2187,14 @@ var Shell = (function () {
   function select(id) {
     if (!CH[id]) return;
     active = id;
+    delete unread[id];
     sidebar();
     render(false);
+    /* Restart the fade, so every switch reads as the client changing
+       channel rather than as the page swapping a block of HTML. */
+    el.feed.classList.remove('swap');
+    void el.feed.offsetWidth;
+    el.feed.classList.add('swap');
     if (demoFor(id).fromTop) { el.feed.scrollTop = 0; atBottom = false; }
     else { atBottom = true; bottom(); }
     setLive(true);
@@ -1829,6 +2218,8 @@ var Shell = (function () {
       el.name = document.getElementById('chName');
       el.topic = document.getElementById('chTopic');
       el.hash = document.getElementById('chHash');
+      el.main = el.feed.parentNode;
+      el.zoom = document.getElementById('dcZoom');
 
       el.feed.addEventListener('scroll', function () {
         atBottom = el.feed.scrollHeight - el.feed.scrollTop - el.feed.clientHeight < 40;
@@ -1841,21 +2232,51 @@ var Shell = (function () {
         });
       });
 
-      /* Discord components inside the feed */
+      /* Discord components inside the feed. A handler that answers 'top'
+         has changed what the channel is showing, not just a part of it. */
+      function redraw(how) {
+        render(false);
+        if (how === 'top') el.feed.scrollTop = 0;
+      }
       el.feed.addEventListener('click', function (ev) {
+        var d = demoFor(active);
+
+        /* A picture the bot drew opens full size, as Discord's does. */
+        var pic = ev.target.closest('img[data-zoom]');
+        if (pic) { zoom(pic.src); return; }
+
+        /* Character and guild links have nowhere to go in a demo, and
+           following one used to scroll the page back to the heading. The
+           pinned Bosses Due post is the exception: its names open posts. */
+        var a = ev.target.closest('a[href^="#boss-"], a[href="#features"]');
+        if (a) {
+          ev.preventDefault();
+          if (a.getAttribute('href') !== '#features') redraw(Demos.bosses.toggleOpen(a.getAttribute('href').slice(6)));
+          return;
+        }
+
         var b = ev.target.closest('[data-act]');
         if (b && !b.disabled) {
-          var d = demoFor(active);
-          if (d.act && d.act(b.dataset.act)) { render(false); return; }
+          var done = d.act && d.act(b.dataset.act);
+          if (done) { redraw(done); return; }
         }
+        if (!d.forum) return;
         var tag = ev.target.closest('.fr-tag');
-        if (tag) { Demos.spawns.setFilter(tag.dataset.tag); render(false); return; }
-        var post = ev.target.closest('.fr-post');
-        if (post && !ev.target.closest('.fr-open')) {
-          Demos.spawns.toggleOpen(post.dataset.spawn);
-          render(false);
-        }
+        if (tag) { d.setFilter(tag.dataset.tag); redraw(); return; }
+        var post = ev.target.closest('[data-post]');
+        if (post && !ev.target.closest('.fr-open')) redraw(d.toggleOpen(post.dataset.post));
       });
+
+      function zoom(src) {
+        el.zoom.querySelector('img').src = src;
+        el.zoom.hidden = false;
+      }
+      el.zoom.addEventListener('click', function () { el.zoom.hidden = true; });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') el.zoom.hidden = true;
+      });
+
+      setInterval(murmur, 9000);
 
       /* The dashboard writes to the same board this forum draws, so a
          claim made down there is a change up here. Only redraws when

@@ -1,11 +1,11 @@
 /* =====================================================================
    Discord client skin.
 
-   A faithful-enough reproduction of Discord's current dark theme, sized
-   to sit inside the site's column — which is fluid, so the client caps
-   itself rather than taking whatever it is given. Everything here is
-   presentation only — the demos in assets/js/demo.js decide what goes
-   in it.
+   Discord's dark client — server rail, channel list, chat — sized to sit
+   inside the site's column, and lit a little: the page is a shop window,
+   so the client gets depth and motion a screenshot would not have.
+   Everything here is presentation only — the demos in assets/js/demo.js
+   decide what goes in it.
 
    Channel names, categories and colours are taken from the bot itself
    (tibia-bot @ dev); see demo.js for the per-value citations.
@@ -65,17 +65,29 @@
   src: url('../fonts/noto-sans-latin-400-italic.woff2') format('woff2');
 }
 
+/* ---------------------------------------------------------------------
+   Palette.
+
+   Discord's dark theme a step darker than its stock greys, for two
+   reasons. The page behind is near-black, and the stock #313338 chat sat
+   on it as a grey slab; and the bot draws its pictures (the statistics
+   charts, the boosted-kills table) on #1e1f22, so a card of that same
+   colour lets a chart read as part of its card rather than as a darker
+   box stuck in a lighter one. Everything else is spaced around those two.
+   --------------------------------------------------------------------- */
 :root {
-  --dc-rail: #1e1f22;
-  --dc-side: #2b2d31;
-  --dc-chat: #313338;
-  --dc-embed: #2b2d31;
+  --dc-rail: #0b0c0e;
+  --dc-side: #111215;
+  --dc-chat: #17181b;
+  --dc-embed: #1e1f22;
+  --dc-well: #121316;
+  --dc-line: rgba(255, 255, 255, 0.07);
   --dc-text: #dbdee1;
   --dc-muted: #949ba4;
   --dc-inter: #b5bac1;
   --dc-strong: #f2f3f5;
-  --dc-sel: #404249;
-  --dc-hover: #35373c;
+  --dc-sel: rgba(255, 255, 255, 0.09);
+  --dc-hover: rgba(255, 255, 255, 0.045);
   --dc-link: #00a8fc;
   --dc-blurple: #5865f2;
   --dc-blurple-hi: #4752c4;
@@ -83,58 +95,61 @@
   --dc-green-hi: #1a6334;
   --dc-red: #da373c;
   --dc-red-hi: #a12828;
-  --dc-grey: #4e5058;
-  --dc-grey-hi: #6d6f78;
+  --dc-grey: #33353b;
+  --dc-grey-hi: #40434a;
   --dc-bot: #e5ad3c;
-  --dc-divider: #3f4147;
+  --dc-divider: rgba(255, 255, 255, 0.08);
   --dc-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* ---------------------------------------------------------------- stage */
+/* What the client stands on: a soft blurple light behind it, so it reads
+   as a lit window on the page rather than as one more bordered panel.
+   isolation keeps the glow's negative z-index inside this box. */
+.dc-stage { position: relative; isolation: isolate; }
+.dc-stage::before {
+  content: ''; position: absolute; inset: -34px -46px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 55% at 22% 12%, rgba(88, 101, 242, 0.26), transparent 70%),
+    radial-gradient(ellipse 55% 50% at 86% 92%, rgba(91, 140, 255, 0.16), transparent 70%);
+  filter: blur(34px);
 }
 
 /* ---------------------------------------------------------------- shell */
 .dc {
   display: grid;
   /* Discord's geometry at 13/16 scale, so the whole client shrinks
-     together rather than only the type. Discord: 16px text, 240px
-     sidebar, 48px header, 40px avatar in a 72px gutter, 520px embed cap,
-     80px thumbnail cap. Everything below is roughly that times 0.8125,
-     which is what lets it still read as Discord rather than as a dark
-     web page.
+     together rather than only the type. Discord: 16px text, 72px server
+     rail, 240px sidebar, 48px header, 40px avatar in a 72px gutter, 520px
+     embed cap. The rail and the sidebar are a little under scale: the
+     column is 776px, and the messages need 62px of padding plus the 462px
+     their cards cap at.
 
-     The sidebar is that scale exactly — 240 x 0.8125. It used to be 172,
-     trimmed below scale to buy the description column room back when the
-     page was a fixed 720px and the client got 676 of it; the column is
-     fluid now and that debt is paid. The avatar gutter and the thumbnail
-     cap are still a little under scale, which is cheap and still buys
-     the same room.
-
-     Width is the column's, and the column is sized to this client — see
-     the .wrap comment in site.css. There is no max-width here because
-     there is nothing left to cap it against.
-
-     Height is measured from #notifications, the one channel whose
-     content is fixed rather than accumulating. Its Server Save
-     Notifications button ends 718px into the feed and the feed's own
-     bottom padding takes it to 740, so the feed needs 740, the channel
-     header 40 and the two borders 2 — and the few over that are slack,
-     because a client that lands exactly on its content grows a scrollbar
-     the moment a font renders a pixel taller somewhere else.
-
+     Height: #notifications is the one channel whose content is fixed
+     rather than accumulating, and the feed is sized to hold most of it;
+     the header, the message box and the borders are on top of that.
      Deliberately not a vh: a share of a tall monitor cannot also be the
-     height of a particular button. The longer feeds scroll, which is
-     what a feed does — this is the one that should not have to. */
-  grid-template-columns: 195px 1fr;
-  height: 790px;
-  /* Fully enclosed: nothing is attached beneath it any more. */
-  border-radius: 10px;
+     height of a particular card. */
+  grid-template-columns: 52px 192px minmax(0, 1fr);
+  height: 840px;
+  position: relative;
+  border-radius: 14px;
   overflow: hidden;
-  border: 1px solid var(--panel-border);
+  background: var(--dc-rail);
+  /* Three layers: a hairline that separates it from the page, a lit top
+     edge, and a long soft shadow that lifts it. */
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 36px 80px -28px rgba(0, 0, 0, 0.85),
+    0 12px 28px -12px rgba(0, 0, 0, 0.6);
   /* Discord's own stack, verbatim. gg sans is listed first because a
      reader who has it installed should get the real thing; everyone else
-     lands on the vendored Noto Sans above, which is what Discord falls
-     back to as well. */
+     lands on the vendored Noto Sans above. */
   font-family: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 13px;
   line-height: 1.375;
+  color: var(--dc-text);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -142,66 +157,131 @@
    content without it, so the inner scrollers never scroll and the client
    overflows its own height and gets clipped instead. */
 .dc-side,
-.dc-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.dc-side { background: var(--dc-side); }
+.dc-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin-top: 6px; border-top: 1px solid var(--dc-line); border-left: 1px solid var(--dc-line); }
+.dc-side { background: var(--dc-side); border-radius: 10px 0 0 0; }
 .dc-main { background: var(--dc-chat); }
 
-.dc-guild {
-  height: 40px; flex: none; display: flex; align-items: center; gap: 7px;
-  padding: 0 12px; color: var(--dc-strong); font-weight: 600; font-size: 14px;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2); cursor: default;
+/* ----------------------------------------------------------------- rail */
+.dc-rail { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 0; }
+.dc-rail hr { width: 24px; border: 0; border-top: 1px solid var(--dc-divider); margin: 1px 0; }
+.dc-srv {
+  position: relative; width: 34px; height: 34px; border-radius: 11px; flex: none;
+  display: grid; place-items: center;
+  background: #1c1d21; color: var(--dc-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
 }
-.dc-guild .dc-caret { margin-left: auto; color: var(--dc-inter); font-size: 11px; }
+.dc-srv img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.dc-srv .ic { font-size: 17px; }
+.dc-srv.home { background: var(--dc-blurple); color: #fff; }
+.dc-srv.on { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 14px rgba(88, 101, 242, 0.35); }
+/* Discord's selection pill, on the rail's outer edge. */
+.dc-srv.on::before {
+  content: ''; position: absolute; left: -9px; top: 50%; width: 4px; height: 26px;
+  transform: translateY(-50%); border-radius: 0 4px 4px 0; background: var(--dc-strong);
+}
+.dc-srv.b { background: linear-gradient(140deg, #2a3a2f, #1b2420); color: #8fd3a8; }
+.dc-srv.c { background: linear-gradient(140deg, #3a2a33, #241b20); color: #e2a3bd; }
+.dc-srv.add { background: none; border: 1px dashed rgba(255, 255, 255, 0.16); color: var(--dc-muted); }
 
-.dc-chans { flex: 1; overflow-y: auto; padding: 8px 8px 20px; }
+/* -------------------------------------------------------------- sidebar */
+.dc-guild {
+  height: 40px; flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; color: var(--dc-strong); font-weight: 600; font-size: 14px;
+  border-bottom: 1px solid var(--dc-line); cursor: default;
+}
+.dc-guild img { width: 18px; height: 18px; border-radius: 5px; }
+.dc-guild .ic { margin-left: auto; color: var(--dc-inter); font-size: 14px; }
+
+.dc-chans { flex: 1; overflow-y: auto; padding: 4px 8px 16px; }
 .dc-cat {
-  display: flex; align-items: center; gap: 4px;
-  padding: 14px 2px 4px; font-size: 10.5px; font-weight: 700;
+  display: flex; align-items: center; gap: 3px;
+  padding: 14px 2px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em;
   text-transform: uppercase; color: var(--dc-muted); cursor: default;
   line-height: 1.3;
 }
-.dc-cat .arrow { font-size: 9px; flex: none; }
+.dc-cat .arrow { width: 10px; height: 10px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.dc-cat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dc-chan {
+  position: relative;
   display: flex; align-items: center; gap: 6px; width: 100%;
-  padding: 6px 8px; margin: 1px 0; border: 0; border-radius: 4px;
+  padding: 5px 8px; margin: 1px 0; border: 0; border-radius: 6px;
   background: none; color: var(--dc-muted); font: inherit; font-weight: 500;
   cursor: pointer; text-align: left; line-height: 1.25;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
-.dc-chan .h { font-size: 15px; font-weight: 400; color: #80848e; flex: none; line-height: 1; }
-.dc-chan .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.ci { width: 15px; height: 15px; flex: none; color: #7c818b; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.ci.fill { fill: currentColor; stroke: none; }
+.dc-chan .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .dc-chan:hover { background: var(--dc-hover); color: var(--dc-text); }
 .dc-chan[aria-current="true"] { background: var(--dc-sel); color: var(--dc-strong); font-weight: 600; }
-.dc-chan[aria-current="true"] .h { color: var(--dc-strong); }
+.dc-chan[aria-current="true"] .ci { color: var(--dc-strong); }
+.dc-chan:focus-visible { outline: 2px solid var(--dc-blurple); outline-offset: -2px; }
+/* Unread: the name goes white and a pill sits on the sidebar's edge. */
+.dc-chan.unread { color: var(--dc-strong); }
+.dc-chan.unread::before {
+  content: ''; position: absolute; left: -8px; top: 50%; width: 3px; height: 7px;
+  transform: translateY(-50%); border-radius: 0 3px 3px 0; background: var(--dc-strong);
+}
+.dc-chan .ping {
+  flex: none; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
+  background: var(--dc-red); color: #fff; font-size: 10px; font-weight: 700; line-height: 15px; text-align: center;
+}
+
+/* The reader's own panel, as Discord pins one under the channels. */
+.dc-user {
+  flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px;
+  margin: 0 6px 6px; border-radius: 8px; background: #191a1e; border: 1px solid var(--dc-line);
+}
+.dc-user .me {
+  position: relative; width: 26px; height: 26px; border-radius: 50%; flex: none;
+  background: linear-gradient(140deg, #5865f2, #8b5cf6); display: grid; place-items: center;
+  color: #fff; font-size: 11px; font-weight: 700;
+}
+.dc-user .me::after {
+  content: ''; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px;
+  border-radius: 50%; background: #23a55a; border: 2.5px solid #191a1e;
+}
+.dc-user .id { flex: 1; min-width: 0; line-height: 1.2; }
+.dc-user .id b { display: block; color: var(--dc-strong); font-size: 12px; font-weight: 600; }
+.dc-user .id span { display: block; color: var(--dc-muted); font-size: 10.5px; }
+.dc-user .ic { color: var(--dc-inter); font-size: 14px; }
 
 /* ---------------------------------------------------------------- header */
 .dc-top {
-  height: 40px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.08); z-index: 2;
+  height: 40px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 14px;
+  border-bottom: 1px solid var(--dc-line); z-index: 2;
   color: var(--dc-strong); font-weight: 600;
 }
-.dc-top .h { font-size: 17px; font-weight: 400; color: #80848e; flex: none; }
-.dc-top .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 55%; }
+.dc-top .h { display: flex; flex: none; }
+.dc-top .h .ci { width: 17px; height: 17px; }
+.dc-top .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 45%; }
 .dc-top .topic {
-  margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--dc-divider);
+  flex: 1; min-width: 0;
+  margin-left: 4px; padding-left: 10px; border-left: 1px solid var(--dc-divider);
   color: var(--dc-muted); font-size: 11px; font-weight: 400;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.dc-tools { flex: none; display: flex; align-items: center; gap: 11px; color: var(--dc-inter); font-size: 15px; }
+.dc-tools .find {
+  display: flex; align-items: center; gap: 6px; width: 92px; height: 22px; padding: 0 7px;
+  border-radius: 6px; background: var(--dc-well); border: 1px solid var(--dc-line);
+  color: var(--dc-muted); font-size: 11px; font-weight: 400;
+}
+.dc-tools .find .ic { font-size: 11px; margin-left: auto; }
 
-.dc-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 0 20px; }
+.dc-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 0 18px; }
+/* Changing channel: the feed fades up once. On the feed itself, not its
+   children, which are rebuilt on every tick and would replay it. */
+@keyframes dc-swap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.dc-scroll.swap { animation: dc-swap 0.26s ease-out; }
 
-/* Discord's thin scroller, which is how both of these scroll in the real
-   client. The gutter is eight pixels but the thumb is four: it carries a
-   two-pixel transparent border and clips its own background to the
-   padding box, so the bar is narrow while the target you can grab stays
-   the full width. The track is transparent — a painted one draws a grey
-   channel down the side of the panel for as long as it is scrollable,
-   which is what made these read as heavier than the client's.
+/* Discord's thin scroller. The gutter is eight pixels but the thumb is
+   four: it carries a two-pixel transparent border and clips its own
+   background to the padding box, so the bar is narrow while the target
+   you can grab stays the full width.
 
    Deliberately no `scrollbar-width: thin` here. Declaring it hands the
    whole scrollbar to the engine's own thin rendering and takes these
-   rules out of play, and the engine's idea of thin is ten pixels — wider
-   than Discord's eight, and without the inset that makes the thumb read
-   as a hairline. Firefox, which has no ::-webkit-scrollbar to honour,
+   rules out of play. Firefox, which has no ::-webkit-scrollbar to honour,
    gets it below instead. */
 .dc-scroll::-webkit-scrollbar,
 .dc-chans::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -209,76 +289,83 @@
 .dc-chans::-webkit-scrollbar-track { background: transparent; }
 .dc-scroll::-webkit-scrollbar-thumb,
 .dc-chans::-webkit-scrollbar-thumb {
-  background: #1a1b1e; background-clip: padding-box;
+  background: rgba(255, 255, 255, 0.14); background-clip: padding-box;
   border: 2px solid transparent; border-radius: 4px;
 }
 .dc-scroll::-webkit-scrollbar-corner,
 .dc-chans::-webkit-scrollbar-corner { background: transparent; }
 
 /* The channel list keeps its thumb out of sight until a pointer is over
-   the sidebar, as Discord's does — the names are the thing, and a bar
-   parked beside them the whole time is one more edge to read past. */
+   the sidebar, as Discord's does. */
 .dc-chans::-webkit-scrollbar-thumb { background-color: transparent; }
-.dc-side:hover .dc-chans::-webkit-scrollbar-thumb { background-color: #1a1b1e; }
+.dc-side:hover .dc-chans::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.14); }
 
-/* Engines with no ::-webkit-scrollbar to apply — Firefox — where the
-   standard properties are the only way to say any of this. Thin is the
-   closest it offers, and `scrollbar-color` carries the thumb and the
-   transparent track. Kept behind the query so it never reaches an engine
-   that would take it in preference to the rules above. */
 @supports not selector(::-webkit-scrollbar) {
-  .dc-scroll { scrollbar-width: thin; scrollbar-color: #1a1b1e transparent; }
+  .dc-scroll { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
   .dc-chans { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  .dc-side:hover .dc-chans { scrollbar-color: #1a1b1e transparent; }
+  .dc-side:hover .dc-chans { scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
 }
+
+/* The message box. Every channel the bot makes is read-only to members,
+   and this is what Discord puts where the box would be. */
+.dc-compose {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  margin: 0 12px 12px; padding: 0 12px; height: 34px; border-radius: 8px;
+  background: #1d1e22; border: 1px solid var(--dc-line);
+  color: #6d727b; font-size: 12px; cursor: not-allowed;
+  white-space: nowrap; overflow: hidden;
+}
+.dc-compose .ic { font-size: 14px; }
+.dc-compose span { overflow: hidden; text-overflow: ellipsis; }
+.dc-main[data-kind="forum"] .dc-compose { display: none; }
 
 /* --------------------------------------------------------------- message */
 .msg { padding: 2px 12px 2px 50px; position: relative; margin-top: 13px; }
 .msg.join { margin-top: 2px; }
-.msg:hover { background: #2e3035; }
+.msg:hover { background: rgba(255, 255, 255, 0.022); }
 .msg .av { position: absolute; left: 11px; top: 1px; width: 30px; height: 30px; border-radius: 50%; }
-.msg .hd { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; flex-wrap: wrap; }
+.msg .hd { display: flex; align-items: baseline; gap: 7px; margin-bottom: 2px; flex-wrap: wrap; }
 .msg .who { color: var(--dc-bot); font-weight: 500; font-size: 14px; }
+/* Discord's APP tag, which replaced BOT, with its verified tick. */
 .msg .bot {
-  background: var(--dc-blurple); color: #fff; font-size: 10px; font-weight: 500;
-  border-radius: 3px; padding: 0 4px; height: 15px; line-height: 15px;
-  display: inline-flex; align-items: center; gap: 2px; align-self: center;
+  background: var(--dc-blurple); color: #fff; font-size: 9.5px; font-weight: 600; letter-spacing: 0.01em;
+  border-radius: 4px; padding: 0 4px 0 3px; height: 14px; line-height: 14px;
+  display: inline-flex; align-items: center; gap: 1px; align-self: center;
 }
+.msg .bot svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .msg .ts { color: var(--dc-muted); font-size: 11px; font-weight: 500; }
+.msg .edited { display: block; margin-top: 2px; color: var(--dc-muted); font-size: 10px; }
+
+/* The rule Discord draws under each calendar day. */
+.dc-day { display: flex; align-items: center; gap: 8px; margin: 14px 12px 0 14px; color: var(--dc-muted); font-size: 10.5px; font-weight: 600; }
+.dc-day::before, .dc-day::after { content: ''; flex: 1; border-top: 1px solid var(--dc-divider); }
+.dc-day:first-child { margin-top: 6px; }
 
 /* ----------------------------------------------------------------- embed */
 /* Discord sizes an embed to its content and only then caps it, so the
    boosted-boss post is a narrow card rather than a 440px band with two
-   short lines adrift in it. inline-grid + fit-content is what gives that;
-   a 1fr first column would stretch every embed to the cap. */
+   short lines adrift in it. grid, NOT inline-grid: fit-content already
+   shrinks the box, and going inline made two short embeds on one message
+   sit side by side. Discord stacks them. */
 .emb {
-  /* grid, NOT inline-grid: fit-content already shrinks the box, and going
-     inline made two short embeds on one message sit side by side. Discord
-     stacks them. */
   display: grid; grid-template-columns: 4px auto;
   width: fit-content; max-width: 462px;
-  margin-top: 4px; border-radius: 4px; overflow: hidden;
+  margin-top: 4px; border-radius: 6px; overflow: hidden;
   background: var(--dc-embed);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.045);
 }
-.emb .in { padding: 7px 13px 13px 10px; display: grid; grid-template-columns: auto auto; gap: 10px; }
+.emb .in { padding: 8px 13px 13px 10px; display: grid; grid-template-columns: auto auto; gap: 10px; }
 .emb .body { min-width: 0; }
 .emb .etitle { font-size: 14.5px; font-weight: 600; color: var(--dc-link); margin-bottom: 3px; line-height: 1.375; }
 .emb .etitle.plain { color: var(--dc-strong); }
 .emb .de { font-size: 13px; color: var(--dc-text); white-space: pre-wrap; word-wrap: break-word; }
 /* Discord caps a thumbnail at 80x80 and scales DOWN to fit; it never
    scales up. Tibia sprites are 32 or 64 square, so forcing them into an
-   80px box was inflating every one of them. max-* with auto keeps the
-   sprite at its own size until it is too big, which is what Discord does.
-   Many sprites also carry transparent padding, which is what makes them
-   look vertically centred against short text. */
+   80px box was inflating every one of them. */
 .emb .th {
   max-width: 56px; max-height: 56px; width: auto; height: auto;
   border-radius: 3px; align-self: start; image-rendering: pixelated;
 }
-/* An embed's attachment. Discord fits one into roughly 550x350 and makes
-   it clickable to expand, so a tall board renders narrow rather than
-   cropped — `contain`, never `cover`, or the code table loses its edges.
-   Not pixelated: this one is rendered text, not a sprite. */
 .emb .big-img {
   grid-column: 1 / -1; max-width: 100%; max-height: 290px;
   width: auto; object-fit: contain; object-position: left top;
@@ -298,11 +385,10 @@
 .emb em { font-style: italic; }
 .emb strong { font-weight: 700; }
 .emb code, .dc-md code {
-  font-family: var(--dc-mono); font-size: 12px; background: #1e1f22;
-  color: var(--dc-text); padding: 1px 3px; border-radius: 3px;
+  font-family: var(--dc-mono); font-size: 12px; background: var(--dc-well);
+  color: var(--dc-text); padding: 1px 4px; border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
-/* Discord's ## and ### headings, which the online list and the statistics
-   post both lean on for their section structure. */
 /* Discord gives a markdown heading real room above it — without it the
    boosted post reads as one run-on line instead of a label and an answer. */
 .emb .h2 { font-size: 17px; font-weight: 700; color: var(--dc-strong); margin: 14px 0 6px; line-height: 1.3; }
@@ -317,12 +403,8 @@
 /* ----------------------------------------------------------------- emoji */
 .e { width: 1.2em; height: 1.2em; vertical-align: -0.22em; margin: 0 0.02em; }
 
-/* Bar segments butt together. The default emoji margin leaves a hairline
-   between the colours, and the start/mid/end shapes exist precisely so
-   the run reads as one solid bar rather than a row of blocks. The images
-   are emitted with no whitespace between them, so zeroing the margin is
-   all that is needed — but the vertical-align has to be consistent or the
-   ends sit a pixel off the middles. */
+/* Bar segments butt together: the start/mid/end shapes exist so the run
+   reads as one solid bar rather than a row of blocks. */
 .e.barseg {
   margin: 0; width: 1.35em; height: 1.35em;
   vertical-align: -0.3em; image-rendering: auto;
@@ -331,41 +413,42 @@
 /* Discord tints a rendered <t:…> so it reads as a value the client worked
    out, not as words the author typed. */
 .dc-ts {
-  background: rgba(120, 125, 140, 0.24);
+  background: rgba(255, 255, 255, 0.07);
   border-radius: 3px;
   padding: 0 2px;
 }
 .e.big { width: 1.35em; height: 1.35em; vertical-align: -0.28em; }
-/* Discord draws emoji in an embed title a shade larger than body text. The
-   fixtures carry plain shortcodes, so the size belongs here rather than in a
-   variant the caller has to remember to ask for. */
 .emb .etitle .e { width: 1.3em; height: 1.3em; vertical-align: -0.25em; }
 
 /* --------------------------------------------------------------- buttons */
-.dc-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; max-width: 462px; }
+.dc-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; max-width: 462px; }
 /* Also worn by an anchor, where a component has somewhere to go — hence
    the explicit colour and no underline, which a <button> never needed. */
 .dc-btn {
   display: inline-flex; align-items: center; gap: 6px;
-  border: 0; border-radius: 3px; padding: 0 13px; height: 28px;
-  font: inherit; font-size: 13px; font-weight: 500; color: #fff;
-  text-decoration: none; cursor: pointer; transition: background-color 0.15s ease;
+  border: 0; border-radius: 7px; padding: 0 11px; height: 27px;
+  font: inherit; font-size: 12.5px; font-weight: 500; color: #fff; white-space: nowrap;
+  text-decoration: none; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background-color 0.15s ease, transform 0.08s ease;
 }
-.dc-btn:hover { color: #fff; }
+.dc-btn:hover { color: #fff; text-decoration: none; }
+.dc-btn:active:not([disabled]) { transform: translateY(1px); }
+.dc-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .dc-btn.primary { background: var(--dc-blurple); }
 .dc-btn.primary:hover { background: var(--dc-blurple-hi); }
 .dc-btn.success { background: var(--dc-green); }
 .dc-btn.success:hover { background: var(--dc-green-hi); }
 .dc-btn.danger { background: var(--dc-red); }
 .dc-btn.danger:hover { background: var(--dc-red-hi); }
-.dc-btn.secondary { background: var(--dc-grey); }
-.dc-btn.secondary:hover { background: var(--dc-grey-hi); }
-.dc-btn.link { background: var(--dc-grey); }
-.dc-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.dc-btn.secondary, .dc-btn.link { background: var(--dc-grey); }
+.dc-btn.secondary:hover, .dc-btn.link:hover { background: var(--dc-grey-hi); }
+.dc-btn[disabled] { opacity: 0.45; cursor: not-allowed; }
 .dc-btn .e { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
-/* An emoji-only button (the notifications role row) is square-ish rather
-   than a pill with nothing in it. */
-.dc-btn.bare { padding: 0 12px; }
+.dc-btn .g { font-size: 13px; line-height: 1; }
+.dc-btn .ext { width: 12px; height: 12px; fill: currentColor; opacity: 0.75; }
+/* An emoji-only button is square-ish rather than a pill with nothing in it. */
+.dc-btn.bare { padding: 0 10px; }
 .dc-btn.bare .e { width: 1.3em; height: 1.3em; margin: 0; }
 
 /* ------------------------------------------------- ephemeral reply */
@@ -373,11 +456,12 @@
    and labelled as such. */
 .dc-eph {
   margin-top: 8px; max-width: 462px;
-  border-left: 4px solid var(--dc-grey); border-radius: 4px;
-  background: rgba(78, 80, 88, 0.16); padding: 10px 14px;
+  border-left: 3px solid var(--dc-blurple); border-radius: 4px;
+  background: rgba(88, 101, 242, 0.07); padding: 9px 12px;
 }
 .dc-eph .body { font-size: 13px; color: var(--dc-text); }
-.dc-eph .tag { font-size: 11px; color: var(--dc-muted); margin-top: 6px; }
+.dc-eph .tag { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dc-muted); margin-top: 6px; }
+.dc-eph .tag svg { width: 13px; height: 13px; fill: currentColor; }
 .dc-eph .tag span { color: var(--dc-link); cursor: pointer; }
 .dc-eph .tag span:hover { text-decoration: underline; }
 
@@ -386,12 +470,14 @@
   background: rgba(88, 101, 242, 0.3); color: #c9cdfb; border-radius: 3px;
   padding: 0 2px; font-weight: 500;
 }
+.dc-mention.role { color: var(--rc); background: color-mix(in srgb, var(--rc) 14%, transparent); }
 
 /* ------------------------------------------------- Components V2 cards */
 .v2 {
   max-width: 462px; margin-top: 4px; padding: 13px;
   display: flex; flex-direction: column; gap: 7px;
-  background: var(--dc-embed); border: 1px solid #36373d; border-radius: 7px;
+  background: var(--dc-embed); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 9px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 .v2-td { line-height: 1.375; }
 .v2-td .h3 { margin: 1px 0 0; }
@@ -403,45 +489,64 @@
 .v2.accent { border-left: 4px solid var(--edge); }
 .v2-sel {
   display: flex; align-items: center; gap: 8px; max-width: 330px; height: 34px; padding: 0 10px;
-  border-radius: 7px; background: #1e1f22; color: var(--dc-text); font-size: 13px; font-weight: 500;
+  border-radius: 7px; background: var(--dc-well); border: 1px solid var(--dc-line);
+  color: var(--dc-text); font-size: 13px; font-weight: 500;
 }
 .v2-sel span { flex: 1; }
+.v2-sel .g { flex: none; }
 .v2-sel svg { width: 18px; height: 18px; fill: var(--dc-muted); }
-.v2-gal img { display: block; width: auto; max-width: 100%; max-height: 360px; border-radius: 6px; }
+/* One of the bot's drawn pictures. They are drawn on the card's own
+   colour, so no frame: the chart is part of the card. */
+.v2-gal img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 6px; }
+.v2-gal img[data-zoom] { cursor: zoom-in; transition: filter 0.15s ease; }
+.v2-gal img[data-zoom]:hover { filter: brightness(1.08); }
+/* A spawn's creature, on the dark plate RespawnEmbeds.claimCard gives it. */
+.v2-gal.sprite { display: flex; justify-content: center; padding: 10px; border-radius: 6px; background: var(--dc-well); }
 .v2-gal.sprite img { width: auto; max-width: 100%; border-radius: 0; image-rendering: pixelated; }
 .dc-row.in-card { margin-top: 0; }
 .v2-eph { padding: 0; border-left: 0; background: none; }
 .v2-eph .tag { padding-left: 2px; }
 .dc-md .sub, .emb .sub { font-size: 11px; line-height: 1.35; color: var(--dc-muted); }
-.dc-mention.role { color: var(--rc); background: color-mix(in srgb, var(--rc) 14%, transparent); }
+
+/* --------------------------------------------------------------- lightbox */
+.dc-zoom {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 28px;
+  background: rgba(5, 6, 9, 0.82); backdrop-filter: blur(6px); cursor: zoom-out;
+}
+.dc-zoom[hidden] { display: none; }
+.dc-zoom img { max-width: min(100%, 1040px); max-height: 100%; border-radius: 10px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); }
 
 /* ------------------------------------------------------- forum (#spawns) */
 .fr-bar {
-  flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 14px;
+  border-bottom: 1px solid var(--dc-line); overflow-x: auto; scrollbar-width: none;
 }
+.fr-bar::-webkit-scrollbar { display: none; }
 .fr-tag {
-  border: 0; border-radius: 13px; padding: 4px 12px; font: inherit; font-size: 12px;
-  font-weight: 600; background: #1e1f22; color: var(--dc-muted); cursor: pointer;
+  flex: none; border: 1px solid var(--dc-line); border-radius: 13px; padding: 3px 10px; font: inherit; font-size: 11.5px;
+  font-weight: 600; background: var(--dc-well); color: var(--dc-muted); cursor: pointer; white-space: nowrap;
   display: inline-flex; align-items: center; gap: 6px;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
-.fr-tag[aria-pressed="true"] { background: var(--dc-sel); color: var(--dc-strong); }
+.fr-tag:hover { color: var(--dc-text); }
+.fr-tag[aria-pressed="true"] { background: rgba(88, 101, 242, 0.22); border-color: var(--dc-blurple); color: #fff; }
 .fr-tag .dot { width: 8px; height: 8px; border-radius: 50%; }
-.fr-count { margin-left: auto; font-size: 12px; color: var(--dc-muted); }
+.fr-count { flex: none; margin-left: auto; padding-left: 8px; font-size: 11.5px; color: var(--dc-muted); white-space: nowrap; }
 
-.fr-list { padding: 12px 16px 20px; display: grid; gap: 10px; }
+.fr-list { padding: 12px 14px 20px; display: grid; gap: 9px; }
 .fr-post {
-  background: #2b2d31; border-radius: 8px; padding: 14px 16px; cursor: pointer;
-  display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start;
-  border: 1px solid transparent; transition: border-color 0.15s ease;
+  background: var(--dc-embed); border-radius: 9px; padding: 13px 15px; cursor: pointer;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.fr-post:hover { border-color: #3f4147; background: #303338; }
-.fr-post[aria-expanded="true"] { border-color: var(--dc-blurple); }
+.fr-post:hover { border-color: rgba(255, 255, 255, 0.14); background: #222327; }
+.fr-post[aria-expanded="true"] { border-color: var(--dc-blurple); cursor: default; }
 /* The pinned board post. Discord floats a pinned thread above the rest of
    the forum and marks it, which is what tells a reader the codes live
    there rather than in whichever spawn they happen to open first. */
-.fr-post.pinned { background: #2f3136; border-color: #3f4147; }
-.fr-post.pinned:hover { border-color: var(--dc-blurple); }
+.fr-post.pinned { border-color: rgba(176, 114, 255, 0.28); }
+.fr-post.pinned:hover { border-color: rgba(176, 114, 255, 0.6); }
 .fr-post .pin {
   display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px;
   font-size: 11px; font-weight: 600; color: var(--dc-muted);
@@ -453,21 +558,103 @@
   padding: 2px 9px; font-size: 11px; font-weight: 600; margin-bottom: 6px;
 }
 .fr-post .pill .dot { width: 7px; height: 7px; border-radius: 50%; }
-.fr-post .pill.free { background: rgba(46, 204, 113, 0.15); color: #3ecf8e; }
+.fr-post .pill.free { background: rgba(46, 204, 113, 0.13); color: #3ecf8e; }
 .fr-post .pill.claimed { background: rgba(218, 55, 60, 0.15); color: #f0777a; }
 .fr-post .pt { font-size: 14px; font-weight: 600; color: var(--dc-strong); line-height: 1.3; }
 .fr-post .pm { font-size: 12px; color: var(--dc-muted); margin-top: 4px; }
 .fr-post .pm b { color: var(--dc-bot); font-weight: 500; }
 .fr-post .pic { width: 52px; height: 52px; object-fit: contain; border-radius: 4px; image-rendering: pixelated; }
-.fr-open { grid-column: 1 / -1; margin-top: 4px; }
+.fr-open { grid-column: 1 / -1; margin-top: 4px; min-width: 0; cursor: auto; }
+/* Inside a post the card is the post's body, on a post that is already a
+   card: one step darker, so the two do not merge. */
+.fr-open .v2 { background: var(--dc-chat); }
 
-/* ------------------------------------------------------- arrival flash */
+/* ------------------------------------------------- forum gallery (#bosses) */
+.bt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px 14px 20px; }
+.bt {
+  display: flex; flex-direction: column; min-width: 0; border-radius: 9px; overflow: hidden; cursor: pointer;
+  background: var(--dc-embed); border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.bt:hover { border-color: rgba(255, 255, 255, 0.2); transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.8); }
+.bt .meta { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px 9px; min-width: 0; }
+.bt .ttl { font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--dc-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt .ft { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--dc-muted); font-size: 10.5px; }
+.bt .ft img { width: 11px; height: 11px; vertical-align: -1px; }
+.tgs { display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+.fr-pill {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07); color: var(--dc-text); font-size: 10.5px; font-weight: 600; white-space: nowrap;
+}
+.fr-pill img { width: 11px; height: 11px; }
+
+/* BossTilePicture, in CSS. Every measure is a share of the tile's own
+   width (cqw), as the bot's drawing scales with its canvas — so the same
+   rules draw the gallery tile, the card's thumbnail and the pinned
+   post's banner. Colours are the dashboard's, which is where the tile
+   comes from. */
+.bt-pic { position: relative; aspect-ratio: 4 / 3; overflow: hidden; container-type: inline-size; background: #15181f; font-family: var(--dc-mono); }
+.bt-pic .edge { position: absolute; left: 0; right: 0; bottom: 0; height: 1.9cqw; background: var(--edge); }
+.bt-pic .pchip {
+  position: absolute; left: 5cqw; top: 4.4cqw; font-size: 7.5cqw; font-weight: 700; line-height: 1.35;
+  border-radius: 3.1cqw; padding: 1.25cqw 4.4cqw; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.bt-pic .pchip.high { color: #3ecf8e; background: rgba(62, 207, 142, 0.12); border: 1px solid rgba(62, 207, 142, 0.35); }
+.bt-pic .pchip.low { color: #ff8a8a; background: rgba(224, 86, 62, 0.12); border: 1px solid rgba(224, 86, 62, 0.4); }
+.bt-pic .pchip.none { color: #7c8698; background: rgba(255, 255, 255, 0.04); border: 1px solid #1f2430; }
+.bt-pic .pchip.found { color: #f0c75e; background: rgba(240, 199, 94, 0.12); border: 1px solid rgba(240, 199, 94, 0.45); }
+.bt-pic .star { width: 7.5cqw; height: 7.5cqw; vertical-align: -0.12em; fill: currentColor; }
+.bt-pic .tspr { position: absolute; left: 12.5%; right: 12.5%; top: 24.2%; bottom: 19.2%; }
+.bt-pic .tspr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.bt-pic .st {
+  position: absolute; left: 5cqw; right: 5cqw; bottom: 5cqw; text-align: center; font-size: 6.9cqw; line-height: 1.2;
+  color: #7c8698; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bt-pic .st.found { color: #f0c75e; }
+.bt-pic .st .star { margin-right: 2.5cqw; }
+.bt-pic.found { background: #1b1b1e; box-shadow: inset 0 0 0 1px rgba(240, 199, 94, 0.45); }
+.bt-pic.quiet .tspr img { opacity: 0.45; filter: grayscale(0.6); }
+.bt-pic.dash .face { position: absolute; left: 35cqw; top: 6.9cqw; width: 30cqw; height: 30cqw; border-radius: 6cqw; }
+.bt-pic.dash .k { position: absolute; left: 0; right: 0; top: 41.15cqw; text-align: center; font-size: 3.6cqw; line-height: 1; color: #7c8698; }
+.bt-pic.dash .t { position: absolute; left: 0; right: 0; top: 46.8cqw; text-align: center; font: 700 7.8cqw/1 "gg sans", "Noto Sans", sans-serif; color: #f2f3f5; }
+.bt-pic.dash .s { position: absolute; left: 0; right: 0; top: 57.8cqw; text-align: center; font-size: 3.6cqw; line-height: 1.48; color: #b5bac1; white-space: nowrap; }
+/* The tile as a card's accessory, and as the pinned post's picture. */
+.tn { width: 104px; border-radius: 6px; overflow: hidden; }
+.tn.wide { width: 100%; max-width: 300px; border-radius: 8px; }
+
+/* An open post: Discord's thread header, with the way back. */
+.th-bar {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-top: -8px;
+  border-bottom: 1px solid var(--dc-line); position: sticky; top: -8px; z-index: 1;
+  background: color-mix(in srgb, var(--dc-chat) 90%, transparent); backdrop-filter: blur(8px);
+}
+.th-back {
+  flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; cursor: pointer;
+  background: var(--dc-grey); border: 0; color: var(--dc-strong);
+}
+.th-back:hover { background: var(--dc-grey-hi); }
+.th-back svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.th-t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.th-title { font-size: 15px; font-weight: 700; color: var(--dc-strong); line-height: 1.2; }
+
+/* ------------------------------------------------------- arrival */
+/* A new post rises into place and holds a blurple wash for a moment —
+   long enough to find it, short enough not to nag. */
 @keyframes dc-arrive {
-  from { background: rgba(88, 101, 242, 0.14); }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dc-wash {
+  from { background: rgba(88, 101, 242, 0.13); }
   to { background: transparent; }
 }
-.msg.new { animation: dc-arrive 1.6s ease-out; }
-@media (prefers-reduced-motion: reduce) { .msg.new { animation: none; } }
+.msg.new { animation: dc-arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), dc-wash 1.8s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .msg.new, .dc-scroll.swap { animation: none; }
+  .bt, .fr-post, .dc-btn { transition: none; }
+  .bt:hover { transform: none; }
+}
 
 /* --------------------------------------------------------- empty states */
 .dc-empty {
@@ -480,19 +667,26 @@
 /* -------------------------------------------------------- mobile: strip */
 .dc-strip { display: none; }
 
+@media (max-width: 880px) {
+  /* The glow would otherwise reach past the viewport and give the page a
+     sideways scroll. */
+  .dc-stage::before { inset: -24px 0; }
+}
+
 @media (max-width: 680px) {
-  .dc { grid-template-columns: 1fr; height: 76vh; min-height: 460px; }
-  .dc-side { display: none; }
+  .dc { grid-template-columns: minmax(0, 1fr); height: 78vh; min-height: 480px; border-radius: 12px; }
+  .dc-rail, .dc-side, .dc-tools { display: none; }
+  .dc-main { margin-top: 0; border: 0; }
 
   .dc-strip {
     display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto;
-    background: var(--dc-side); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+    background: var(--dc-side); border-bottom: 1px solid var(--dc-line);
     scrollbar-width: none; flex: none;
   }
   .dc-strip::-webkit-scrollbar { display: none; }
   .dc-strip button {
-    flex: none; border: 0; border-radius: 13px; padding: 5px 11px;
-    background: #1e1f22; color: var(--dc-muted); font: inherit; font-size: 12px;
+    flex: none; border: 1px solid var(--dc-line); border-radius: 13px; padding: 5px 11px;
+    background: var(--dc-well); color: var(--dc-muted); font: inherit; font-size: 12px;
     font-weight: 600; white-space: nowrap; cursor: pointer;
   }
   .dc-strip button[aria-current="true"] { background: var(--dc-sel); color: var(--dc-strong); }
@@ -503,13 +697,15 @@
   .msg { padding: 2px 10px 2px 46px; }
   .msg .av { width: 28px; height: 28px; left: 10px; top: 2px; }
   .msg .who { font-size: 14px; }
-  .emb, .dc-row { max-width: 100%; }
+  .emb, .dc-row, .v2, .dc-eph { max-width: 100%; }
   .emb .th { max-width: 56px; max-height: 56px; }
   .emb .in { padding: 8px 12px 12px 10px; gap: 8px; }
   .emb .etitle { font-size: 15px; }
   .emb .de, .dc-md { font-size: 13.5px; }
   .emb .fields { grid-template-columns: repeat(2, 1fr); }
   .dc-top .topic { display: none; }
-  .dc-btn { padding: 0 12px; font-size: 13px; }
+  .dc-btn { padding: 0 11px; font-size: 13px; }
   .fr-list { padding: 10px 12px 20px; }
+  .bt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 12px 20px; }
+  .dc-compose { margin: 0 10px 10px; }
 }
