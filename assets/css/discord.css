@@ -752,15 +752,9 @@
    that still holds for the death and level feeds, but the boss gallery,
    the respawn forum and the bot's charts are all grids or pictures, and
    those were squeezed. The prose stays where it was: only the stage
-   breaks out.
-
-   The 120px held back is the glow (46px a side) plus a scrollbar: a stage
-   that reached further would give the page a sideways scroll. */
+   breaks out, to the --stage that site.css sets for both demos. */
 @media (min-width: 1100px) {
-  .dc-stage {
-    --stage: min(1240px, calc(100vw - 120px));
-    width: var(--stage); margin-left: calc((100% - var(--stage)) / 2);
-  }
+  .dc-stage { width: var(--stage); margin-left: calc((100% - var(--stage)) / 2); }
   .dc { --dc-cap: 540px; }
   .bt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }

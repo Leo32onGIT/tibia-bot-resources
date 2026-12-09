@@ -74,6 +74,13 @@
 /* Which page is up. The world beside the server, and the count under it,
    are each page's own: Bosses Due is per world, the board per server. */
 .db { position: relative; }
+/* The wide stage, the same width and edges as the Discord client above
+   it (--stage, site.css). Nothing else here needs telling: the spawn
+   cards and the boss tiles are auto-fill grids and take the columns the
+   room gives them, and the windows are fixed to the viewport. */
+@media (min-width: 1100px) {
+  .db { width: var(--stage); margin-left: calc((100% - var(--stage)) / 2); }
+}
 .db[data-page="bosses"] #db-panel,
 .db[data-page="bosses"] #db-sub,
 .db:not([data-page="bosses"]) .db-bosses,
