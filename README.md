@@ -3,8 +3,8 @@
 Public-facing resources for <https://violentbot.xyz> — the landing page
 itself, and the artwork the bot puts in its Discord embeds.
 
-Served by GitHub Pages. `violentbot.xyz/dashboard*` and `/status*` are
-proxied to the bot instead; everything else comes from here.
+Served by GitHub Pages. `violentbot.xyz/dashboard*`, `/admin*` and
+`/status*` are proxied to the bot instead; everything else comes from here.
 
 ## Layout
 
