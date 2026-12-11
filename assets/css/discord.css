@@ -747,14 +747,12 @@
 .dc-mem.off .a::after { display: none; }
 
 /* ------------------------------------------------------------ wide stage */
-/* On a screen with the room, the client stands wider than the page's 820px
-   text column. The column was sized to a client whose cards cap at 462px;
-   that still holds for the death and level feeds, but the boss gallery,
-   the respawn forum and the bot's charts are all grids or pictures, and
-   those were squeezed. The prose stays where it was: only the stage
-   breaks out, to the --stage that site.css sets for both demos. */
+/* From 1100px up the page's column is the stage (--stage, site.css), wider
+   than the 820px the client was sized to. That size still suits the death
+   and level feeds, whose cards cap at 462px, but the boss gallery, the
+   respawn forum and the bot's charts are grids or pictures, and here they
+   take the room. */
 @media (min-width: 1100px) {
-  .dc-stage { width: var(--stage); margin-left: calc((100% - var(--stage)) / 2); }
   .dc { --dc-cap: 540px; }
   .bt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
