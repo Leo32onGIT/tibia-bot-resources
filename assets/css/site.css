@@ -28,7 +28,13 @@
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* The page's scrollbar, and the room kept for it, are /status's too
+   (the bot's public.css): a different width there moved the header's
+   column a few pixels between the two pages. */
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #2a3140 transparent;
+}
 body {
   margin: 0; background: var(--bg); color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -75,7 +81,9 @@ header .wrap { display: flex; align-items: center; gap: 14px; height: 52px; }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
 header .spacer { flex: 1; }
-header a.icon { color: var(--muted); font-size: 16px; }
+/* Laid out as the bot's sitebar.css lays out /status's bar, so the icons
+   land on the same pixels on both pages. */
+header a.icon { display: inline-flex; color: var(--muted); font-size: 16px; line-height: 1; }
 header a.icon:hover { color: var(--text-strong); }
 
 /* ---- Hero ---- */
