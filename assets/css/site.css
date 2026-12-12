@@ -160,8 +160,8 @@ header a.icon:hover { color: var(--text-strong); }
    shut sections are then four bars ten pixels apart: each has an edge, so
    they stay separate without a section's worth of empty page between
    them, and the whole bar is the button. They share a name, so one is
-   open at a time; on a wide screen they stand side by side as a strip of
-   tabs over a single panel (the wide frame, at the end of this file). */
+   open at a time. They stay one column at every width: on a wide screen
+   each bar is simply the stage's width. */
 .folds { margin-top: 56px; }
 .fold { scroll-margin-top: 68px; }
 .fold + .fold { margin-top: 10px; }
@@ -239,39 +239,9 @@ footer img { width: 100px; opacity: 0.5; display: block; margin: 0 auto 10px; }
   #features.rule { margin-top: 26px; }
   .lede { max-width: 82ch; margin-bottom: 20px; font-size: 13.5px; }
 
-  /* The four folds: one strip of four bars, each with its label over its
-     hint and the chevron key at the end. */
-  .folds {
-    --gap: 10px;
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap);
-    align-items: start; margin-top: 64px;
-  }
-  .fold + .fold { margin-top: 0; }
-  .folds > .fold { min-width: 0; }
-  .folds > .fold:nth-child(2) { --i: 1; }
-  .folds > .fold:nth-child(3) { --i: 2; }
-  .folds > .fold:nth-child(4) { --i: 3; }
-  .fold > summary {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px;
-    padding: 11px 12px 12px 16px;
-  }
-  .fold .rule { grid-column: 1; min-width: 0; }
-  .fold-hint { grid-column: 1; grid-row: 2; }
-  .fold-v { grid-column: 2; grid-row: 1 / span 2; }
-
-  /* The open fold's panel leaves its quarter and takes the whole stage,
-     shifted left by however many quarters (and gaps) its bar is in, so
-     whichever bar is open, its panel sits under all four. A short tick
-     ties the bar to it. */
-  .fold > :not(summary) {
-    width: var(--stage);
-    margin-left: calc(var(--i, 0) * -1 * (var(--stage) + var(--gap)) / 4);
-  }
-  .fold[open] > summary { margin-bottom: 12px; position: relative; }
-  .fold[open] > summary::after {
-    content: ''; position: absolute; left: 50%; bottom: -13px; width: 1px; height: 12px;
-    background: rgba(91, 140, 255, 0.45);
-  }
+  /* The four folds stay stacked bars, as below 1100px; each bar and its
+     panel are the stage's width. */
+  .folds { margin-top: 64px; }
 
   /* Commands: two columns of rows, nine lines instead of seventeen. */
   .fold .console-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; padding: 8px 6px; }
@@ -295,13 +265,6 @@ footer img { width: 100px; opacity: 0.5; display: block; margin: 0 auto 10px; }
   .fold .block.support .btn-row { margin-top: 0; flex: none; flex-wrap: nowrap; }
 
   footer { margin-top: 64px; }
-}
-/* Below 1280 a quarter of the stage is too narrow for the longer hints on
-   one line: they take two, and every bar is held to the same height so
-   the strip stays level. */
-@media (min-width: 1100px) and (max-width: 1279.98px) {
-  .fold > summary { min-height: 82px; align-content: center; }
-  .fold-hint { white-space: normal; line-height: 1.4; }
 }
 @media (min-width: 1280px) {
   .fold .block:not(.support) { columns: 3; column-gap: 44px; }
