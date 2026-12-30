@@ -60,7 +60,7 @@ function fmtDur(mins) {
   if (mins < 1) return 'now';
   if (mins < 60) return mins + 'm';
   var h = Math.floor(mins / 60), m = mins % 60;
-  return h + 'hr' + (m ? m + 'm' : '');
+  return h + 'h' + (m ? ' ' + m + 'm' : '');
 }
 
 /* board.js FADE: a card dims and greys the longer nobody has been on it. */
@@ -84,29 +84,34 @@ function atName(row) {
 }
 
 var TICK = '<svg class="ic tick" aria-hidden="true"><use href="#i-check"/></svg>';
+var HOURGLASS = '<svg class="ic hg" aria-hidden="true"><use href="#i-hourglass"/></svg>';
 
 /* board.js STATE_TEXT. */
 function stateLine(row) {
   if (row.state === 'free') return 'free';
   if (row.state === 'claimed') {
-    return atName(row) + ' ' + DOT + ' ' + fmtDur(Math.round(row.left / 60)) + ' left';
+    return atName(row) + ' ' + HOURGLASS + fmtDur(Math.round(row.left / 60)) + ' left';
   }
   if (row.state === 'confirmed') return atName(row) + ' ' + TICK + 'confirmed ' + DOT + ' ' + clockTime(row.start);
   return atName(row) + ' booked ' + DOT + ' ' + clockTime(row.start);
 }
 
-function barHTML(row) {
+function barHTML(row, cls) {
   var done = Math.min(1, Math.max(0, 1 - row.left / Math.max(1, row.mins * 60)));
-  return '<div class="card-bar"><span style="width:' + (done * 100).toFixed(1) + '%"></span></div>';
+  return '<span class="' + (cls || 'card-bar') + '"><span style="width:' + (done * 100).toFixed(1) + '%"></span></span>';
 }
+function mapURL(code) { return 'assets/img/demo/spawns/' + code + '.webp'; }
 
 function cardHTML(s) {
   var row = SpawnState.get(s.code);
   var live = row.state === 'claimed';
   var fade = fadeFor(row);
-  return '<button class="db-card" type="button" data-code="' + s.code + '" title="' + esc(s.code + ' — ' + s.name + ' · ' + s.region) +
+  /* A taken spawn's card has its map down the right, its creature on it. */
+  var mapped = row.state !== 'free';
+  return '<button class="db-card' + (mapped ? ' mapped' : '') + '" type="button" data-code="' + s.code + '" title="' + esc(s.code + ' — ' + s.name + ' · ' + s.region) +
            '" style="opacity:' + fade.opacity + ';--drain:' + fade.drain + ';--edge:var(--st-' + row.state + ')">' +
-           '<img class="sprite" src="' + creatureImg(s.creature) + '" alt="">' +
+           (mapped ? '<span class="card-map" style="background-image:url(' + mapURL(s.code) + ')"></span>'
+                   : '<img class="sprite" src="' + creatureImg(s.creature) + '" alt="">') +
            '<div class="body">' +
              '<div class="top">' +
                '<span class="code-chip' + (live ? ' live' : '') + '">' + esc(s.code) + '</span>' +
@@ -137,6 +142,7 @@ function rowHTML(s) {
            '<td class="scell"><img class="sprite" src="' + creatureImg(s.creature) + '" alt="">' +
              '<div class="sline"><span class="code-chip' + (live ? ' live' : '') + '">' + esc(s.code) + '</span>' +
              '<span class="spawn-name">' + esc(s.name) + '</span></div></td>' +
+           '<td class="city">' + esc(s.region) + '</td>' +
            '<td><div class="rstate"><span class="dot ' + row.state + '"></span>' +
              '<span class="who' + (row.state === 'free' ? ' free' : '') + '">' + stateLine(row) + '</span></div>' +
              (live ? barHTML(row) : '') + '</td>' +
@@ -149,8 +155,8 @@ function render() {
   var list = shown();
   var none = 'No spawns match that filter.';
   el.cards.innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="db-empty">' + none + '</div>';
-  el.rows.innerHTML = list.length ? list.map(rowHTML).join('') : '<tr><td class="db-empty" colspan="4">' + none + '</td></tr>';
-  el.sub.textContent = SPAWNS.length + ' spawns';
+  el.rows.innerHTML = list.length ? list.map(rowHTML).join('') : '<tr><td class="db-empty" colspan="5">' + none + '</td></tr>';
+  el.sub.textContent = ' · ' + SPAWNS.length + ' spawns';
   if (open) renderWindow();
 }
 
@@ -407,6 +413,7 @@ function weekHTML(s, row) {
   }).join('');
 
   var nowAt = now.getHours() + now.getMinutes() / 60;
+  var short = function (n) { return new Date(now.getTime() + n * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 
   return '<div class="cal">' +
       '<div class="strip cal-controls">' +
@@ -417,7 +424,7 @@ function weekHTML(s, row) {
         '<span class="cc-row cc-week">' +
           '<span class="seg">' +
             '<button aria-label="Back a week">&lsaquo;</button>' +
-            '<button>This week</button>' +
+            '<button>' + short(-1) + ' – ' + short(7) + '</button>' +
             '<button aria-label="Forward a week">&rsaquo;</button>' +
           '</span>' +
           '<button class="btn-ghost"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg> Now</button>' +
@@ -428,7 +435,7 @@ function weekHTML(s, row) {
         '<span><i class="swatch sw-booked"></i>Booked</span>' +
         '<span><i class="swatch sw-confirmed"></i>Booked &amp; confirmed</span>' +
         '<span><i class="swatch sw-asked"></i>Asked</span>' +
-        '<span><i class="swatch sw-pick"></i>Your selection</span>' +
+        '<span><i class="swatch sw-pick"></i>Your new booking</span>' +
         '<span class="lg-end"><i class="swatch line-now"></i>Now</span>' +
         '<span><i class="swatch line-ss"></i>Server save</span>' +
       '</div>' +
@@ -463,23 +470,15 @@ function renderWindow() {
   el.winCode.textContent = s.code;
   el.winTitle.textContent = s.name;
   el.winRegion.textContent = s.region;
+  el.winCode.classList.toggle('live', live);
   el.watermark.src = creatureImg(s.creature);
-
-  var summary;
-  if (live) {
-    summary = 'ends ' + clockTime(row.start + row.mins);
-  } else if (row.state === 'free') {
-    summary = 'nothing booked today';
-  } else {
-    summary = 'booked from ' + clockTime(row.start);
-  }
+  el.winMap.style.backgroundImage = 'url(' + mapURL(s.code) + ')';
 
   el.winBody.innerHTML =
-    '<div class="strip cal-head">' +
+    '<div class="strip now-strip">' +
       '<span class="dot ' + row.state + '"></span>' +
       '<span class="who' + (row.state === 'free' ? ' free' : '') + '">' + stateLine(row) + '</span>' +
-      '<span class="fold-title">Book a time</span>' +
-      '<span class="muted">' + summary + '</span>' +
+      (live ? barHTML(row, 'live-bar') : '') +
     '</div>' +
     weekHTML(s, row);
 
@@ -524,21 +523,20 @@ function renderWindow() {
   else if (live) { label = 'Book next'; cls = 'btn'; }
   else { label = 'Claim'; cls = 'btn claim'; }
 
-  /* How long the hunt would run. The real tank also shades off what today's
-     stamina has already gone on, and closes with what would be left after;
-     here the reader has spent none, so neither has anything to say and the
-     control is left to the one thing it is being shown for. */
-  var hunt = 46;
+  /* How long the hunt would run, out of the day's four hours: what is
+     already spent, this hunt, and what it would leave. */
   el.winFoot.innerHTML =
+    '<div class="f-status"><svg class="ic" aria-hidden="true"><use href="#i-info-circle"/></svg>Pick a time to book it, or pick a booking to see it.</div>' +
     '<div class="readout">' +
       '<div class="foot-dur">' +
         '<span class="field-label">For</span>' +
         '<span class="tank" role="slider" tabindex="0" aria-label="How long">' +
           '<span class="tank-zones">' +
-            '<span class="tank-hunt" style="width:' + hunt + '%"></span>' +
+            '<span class="tank-spent" style="width:25%"></span><span class="tank-hunt" style="width:50%"></span>' +
           '</span>' +
-          '<span class="tank-edge" style="left:' + hunt + '%"></span>' +
-          '<span class="tank-in" style="left:4%">3hr</span>' +
+          '<span class="tank-edge" style="left:74%"></span>' +
+          '<span class="tank-in" style="left:29%">2h</span>' +
+          '<span class="tank-out" style="left:78%">1h left</span>' +
         '</span>' +
       '</div>' +
       '<div class="readout-actions">' +
@@ -550,8 +548,14 @@ function renderWindow() {
 }
 
 
+function showWhere(on) {
+  el.window.classList.toggle('where', on);
+  el.where.setAttribute('aria-pressed', String(on));
+}
+
 function openWindow(code) {
   open = code;
+  showWhere(false);
   el.veil.classList.add('open');
   el.window.classList.add('open');
   renderWindow();
@@ -594,6 +598,8 @@ function init() {
   el.winBody = document.getElementById('db-win-body');
   el.winFoot = document.getElementById('db-win-foot');
   el.watermark = document.getElementById('db-watermark');
+  el.winMap = document.getElementById('db-win-map');
+  el.where = document.getElementById('db-win-where');
 
   el.cards.addEventListener('click', function (ev) {
     var card = ev.target.closest('.db-card');
@@ -622,11 +628,11 @@ function init() {
     render();
   });
 
-  /* Respawns | Bosses. Two pages on the real dashboard, each at its own
+  /* Alerts | Respawns. Two pages on the real dashboard, each at its own
      address; here they are one masthead over two panels, and the tabs
-     swap which one shows. Bosses Due draws itself, in bosses.js. The
-     countdown below needs nothing from this: a hidden board is off screen,
-     and the observer stops it. */
+     swap which one shows. Alerts draws itself, in alerts.js. The countdown
+     below needs nothing from this: a hidden board is off screen, and the
+     observer stops it. */
   var db = document.getElementById('db');
   db.querySelectorAll('.db-tabs [data-page]').forEach(function (tab) {
     tab.addEventListener('click', function () {
@@ -640,6 +646,7 @@ function init() {
     });
   });
 
+  el.where.addEventListener('click', function () { showWhere(!el.window.classList.contains('where')); });
   el.veil.addEventListener('click', closeWindow);
   document.getElementById('db-win-close').addEventListener('click', closeWindow);
   document.addEventListener('keydown', function (ev) {

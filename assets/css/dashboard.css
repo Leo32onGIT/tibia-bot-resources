@@ -25,7 +25,7 @@
   --spawn-name: #e8e9ea;
   --claimant-rgb: 130, 140, 245;
   --claimant: rgb(var(--claimant-rgb));
-  /* bosses.css :root, the two it has that board.html does not. */
+  /* alerts.css, the two it has that board.html does not. */
   --high: #3ecf8e;
   --gold: #f0c75e;
 }
@@ -42,23 +42,17 @@
   font-family: var(--mono); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-strong);
 }
 .db-brand img { width: 32px; height: 32px; border-radius: 8px; flex: none; }
-.db-brand > span { display: inline-flex; flex-direction: column; align-items: center; min-width: 0; }
-.db-brand .scope {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; white-space: nowrap;
-  border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(255, 255, 255, 0.02);
-}
-.db-brand .scope .ic { font-size: 13px; color: var(--muted); }
-.db-brand .scope .chev { font-size: 11px; opacity: 0.7; }
-.db-brand .sub { font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: 0.04em; margin-top: 3px; }
-.db-tier {
-  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 26px; padding: 0 8px; border-radius: 4px;
-  font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
-  background: rgba(167, 139, 250, 0.15); color: var(--purple); border: 1px solid rgba(167, 139, 250, 0.45);
-}
-.db-tier .ic { font-size: 13px; }
-.db-tier .chev { font-size: 11px; }
+.db-brand > span { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.db-brand .scope { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.db-brand .scope .chev { font-size: 11px; color: var(--muted); }
+.db-brand .sub { font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: 0.04em; margin-top: 3px; white-space: pre; }
+/* The search stands beside the tabs, one box to a page. */
+.db-masthead .db-sbox { margin-left: auto; }
+.db[data-page="alerts"] :is(#db-panel, #db-sub, .db-sbox[data-for="respawns"]),
+.db[data-page="respawns"] :is(.db-mp, .db-sbox[data-for="alerts"]) { display: none; }
+.db.boss-open[data-page="alerts"] .db-sbox { visibility: hidden; }
 .db-tabs {
-  margin-left: auto; display: inline-flex; gap: 4px; padding: 3px;
+  display: inline-flex; gap: 4px; padding: 3px;
   border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(255, 255, 255, 0.02);
 }
 .db-tabs > button {
@@ -71,24 +65,7 @@
 .db-tabs > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .db-tabs .ic { font-size: 15px; }
 
-/* Which page is up. The world beside the server, and the count under it,
-   are each page's own: Bosses Due is per world, the board per server. */
 .db { position: relative; }
-/* No wide rule of its own: from 1100px up the page's column is the stage
-   (--stage, site.css), and the spawn cards and boss tiles are auto-fill
-   grids that take the columns the room gives them. The windows are fixed
-   to the viewport. */
-.db[data-page="bosses"] #db-panel,
-.db[data-page="bosses"] #db-sub,
-.db:not([data-page="bosses"]) .db-bosses,
-.db:not([data-page="bosses"]) #db-bsub,
-.db:not([data-page="bosses"]) .db-wsw { display: none; }
-.db-brand .db-wsw {
-  display: inline-flex; align-items: center; gap: 6px; align-self: stretch;
-  margin: -5px -10px -5px 4px; padding: 0 9px; border-left: 1px solid var(--panel-border);
-}
-.db-wsw .wname { font: 500 13px var(--mono); color: var(--text); }
-.db-wsw .star-on { width: 14px; height: 14px; color: var(--gold); }
 
 /* ------------------------------------------------- panels and titles */
 .db-panel {
@@ -115,6 +92,12 @@
   color: var(--text); font-family: var(--mono); font-size: 12px;
 }
 .db-filter::placeholder { color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.db .pt-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid var(--panel-border); border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02); color: var(--muted); font: 600 12px var(--mono); letter-spacing: normal; text-transform: none; cursor: pointer;
+}
+.db .pt-btn:hover { color: var(--text); }
+.db .pt-btn .ic { font-size: 15px; }
 .db-views { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(255, 255, 255, 0.02); }
 .db-views button {
   display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 24px; padding: 0;
@@ -164,6 +147,14 @@
   image-rendering: pixelated; object-fit: contain;
   filter: grayscale(var(--drain, 0));
 }
+/* The map picture has the creature at its middle, on eight pixels a square; half that here. */
+.db .card-map {
+  position: absolute; inset: 0 0 0 50%; pointer-events: none; image-rendering: pixelated;
+  background: #000 no-repeat right -232px top -32px / 566px auto;
+  mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.6) 60%);
+}
+.db .mapped .body { text-shadow: 0 0 2px #0b0d12, 0 0 4px #0b0d12, 0 0 7px #0b0d12; }
+.db .mapped .queue { color: var(--text); }
 .db-card .body { position: relative; }
 .db-card .top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 
@@ -201,11 +192,12 @@
 }
 .db .who .d-mark { width: 11px; height: 11px; flex: none; vertical-align: -1px; margin-right: 3px; fill: var(--claimant); }
 .db .who .tick { color: var(--st-confirmed); font-size: 11px; margin-right: 3px; vertical-align: -0.1em; }
+.db .who .hg { font-size: 11px; margin-right: 2px; vertical-align: -0.1em; }
 .db .queue { font-family: var(--mono); font-size: 10px; color: var(--muted); flex: none; }
 .db .card-state .queue { margin-left: auto; }
 
 .db .card-bar {
-  height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.07);
+  display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.07);
   margin-top: 8px; overflow: hidden;
 }
 .db .card-bar span {
@@ -233,7 +225,8 @@
 .db-table tr td:first-child { box-shadow: inset 2px 0 0 var(--edge, transparent); }
 .db-table tr[data-code] { cursor: pointer; }
 .db-table tr[data-code]:hover td { background: rgba(255, 255, 255, 0.025); }
-.db-table .scell { position: relative; overflow: hidden; width: 46%; }
+.db-table .scell { position: relative; overflow: hidden; width: 38%; }
+.db-table .city { color: var(--muted); white-space: nowrap; width: 15%; overflow: hidden; text-overflow: ellipsis; }
 .db-table th.r { width: 64px; }
 .db-table th.ago { width: 92px; }
 .db-table .r { text-align: right; }
@@ -244,13 +237,11 @@
 
 @media (max-width: 720px) {
   .db-masthead { display: grid; grid-template-columns: minmax(0, max-content) 1fr; gap: 12px 8px; padding: 12px; }
-  .db-tier { justify-self: center; opacity: 0.7; }
   /* The real phone has a bar along the foot of the screen for this; in a
      page the switch stays a row of its own, under the server. */
+  .db-masthead .db-sbox { width: 100%; margin: 0; }
   .db-tabs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
   .db-views { display: none; }
-  .db-panel-title .pt-end { flex-basis: 100%; margin: 4px 0 -2px; }
-  .db-sbox { width: 100%; }
   .db-panel.view-rows .db-rows { display: none; }
   .db-panel.view-rows .db-cards { display: grid; }
   /* The client is 78vh here, never under 480px, and the masthead and the
@@ -293,6 +284,11 @@
    middle and closes in towards the edges, so the sprite surfaces in the
    centre of the window and sinks everywhere else. The window's own head and
    body are positioned, so they paint above it and stay crisp. */
+/* The map around the spawn, behind the week; 🗺️ clears the week off it. */
+.db-window .win-map { position: absolute; inset: 0; opacity: 0.1; background: #000 center / cover no-repeat; image-rendering: pixelated; pointer-events: none; transition: opacity 0.28s; }
+.db-window.where .win-map { opacity: 1; }
+.db-window.where :is(.watermark, .scrim, .win-body, .win-foot) { visibility: hidden; }
+.db-window.where .win-head { background: var(--panel); }
 .db-window .scrim {
   position: absolute; inset: 0; pointer-events: none;
   background:
@@ -301,15 +297,22 @@
 }
 .db-window .win-head {
   position: relative; display: flex; align-items: center; gap: 9px;
-  padding: 13px 15px; border-bottom: 1px solid var(--panel-border);
+  padding: 15px 20px 13px; border-bottom: 1px solid var(--panel-border);
 }
+.db-window .win-head .code-chip { font-size: 15px; padding: 4px 11px; border-radius: 7px; }
 .db-window .win-title {
-  color: var(--text-strong); font-size: 14px; font-weight: 600; min-width: 0;
+  color: var(--text-strong); font-size: 17px; font-weight: 600; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .db-window .win-region { color: var(--muted); font-size: 11px; font-family: var(--mono); flex: none; }
+.db-window .win-tools { margin-left: auto; display: inline-flex; gap: 6px; }
+.db-window .win-tools button {
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--panel-border); border-radius: 7px;
+  background: rgba(255, 255, 255, 0.02); font-size: 14px; line-height: 1; cursor: pointer;
+}
+.db-window .win-tools button:hover, .db-window .win-tools button[aria-pressed="true"] { border-color: rgba(91, 140, 255, 0.5); background: rgba(91, 140, 255, 0.14); }
 .db-window .win-close {
-  margin-left: auto; background: none; border: 0; color: var(--muted);
+  margin-left: 4px; background: none; border: 0; color: var(--muted);
   font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; flex: none;
 }
 .db-window .win-close:hover { color: var(--text-strong); }
@@ -333,8 +336,11 @@
 /* The readout: the length on the left, the one action on the right. Its
    height never changes, so the button somebody presses over and over
    stays in one place however much the panel has to say. */
+.db .f-status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.db .f-status .ic { font-size: 15px; flex: none; }
+.db-window .f-status { padding: 9px 20px 0; border-top: 1px solid var(--panel-border); }
 .db .readout {
-  padding: 10px 20px; border-top: 1px solid var(--panel-border);
+  padding: 8px 20px 10px;
   display: flex; align-items: center; gap: 12px; font-size: 12.5px;
 }
 .db .foot-dur { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; min-width: 0; }
@@ -352,18 +358,20 @@
   position: absolute; inset: 5px; border-radius: 4px;
   background: rgba(255, 255, 255, 0.05); overflow: hidden; display: flex;
 }
+.db .tank-spent { background: rgba(124, 134, 152, 0.3); }
 .db .tank-hunt { background: var(--accent); }
 .db .tank-edge {
   position: absolute; top: 3px; bottom: 3px; width: 3px; border-radius: 2px;
   background: var(--text-strong); box-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
   z-index: 2; pointer-events: none;
 }
-.db .tank-in {
+.db .tank-in, .db .tank-out {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
   white-space: nowrap; pointer-events: none;
   font-family: var(--mono); font-variant-numeric: tabular-nums;
 }
 .db .tank-in { font-size: 12.5px; font-weight: 600; color: #06122e; }
+.db .tank-out { font-size: 10.5px; color: var(--muted); }
 
 .db .btn {
   background: var(--accent); border: 1px solid var(--accent); border-radius: 6px;
@@ -385,23 +393,24 @@
 
 /* A row of fixed text on a fixed row, as board.html's .strip. */
 .db .strip {
-  display: flex; align-items: center; gap: 11px; padding: 9px 15px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 11px; padding: 10px 20px; flex-wrap: wrap;
   border-bottom: 1px solid var(--panel-border); font-size: 12px; color: var(--muted);
 }
-.db .strip .fold-title { margin-left: auto; color: var(--text-strong); font-weight: 600; font-size: 12.5px; }
-.db .strip .muted { color: var(--muted); font-size: 11.5px; }
+.db .now-strip { background: rgba(255, 255, 255, 0.02); }
+.db .live-bar { flex: 1 1 0; min-width: 80px; max-width: 220px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.db .live-bar span { display: block; height: 100%; background: var(--st-claimed); transition: width 1s linear; }
 
 .db .cal-controls { gap: 10px 14px; }
 .db .cc-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .db .cc-week { margin-left: auto; gap: 10px; }
-.db .field-label { font-size: 11px; color: var(--muted); }
+.db .field-label { font: 9px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
 .db .seg { display: inline-flex; border: 1px solid var(--panel-border); border-radius: 7px; overflow: hidden; }
 .db .seg button {
   background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px;
   font-weight: 600; padding: 5px 11px; cursor: pointer; font-family: var(--mono);
 }
 .db .seg button + button { border-left: 1px solid var(--panel-border); }
-.db .seg button.on { background: var(--accent); color: #0b0d12; }
+.db .seg button.on { background: rgba(91, 140, 255, 0.18); color: #cfdcff; }
 .db .btn-ghost {
   display: inline-flex; align-items: center; gap: 5px;
   background: none; border: 1px solid var(--panel-border); border-radius: 7px;
@@ -410,7 +419,7 @@
 
 /* Fixed text on a fixed row, written once. */
 .db .cal-legend {
-  display: flex; gap: 14px; padding: 9px 15px; flex-wrap: wrap;
+  display: flex; gap: 14px; padding: 9px 20px; flex-wrap: wrap;
   border-bottom: 1px solid var(--panel-border);
 }
 .db .cal-legend span { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
@@ -425,7 +434,7 @@
 .db .line-ss { border: none; border-left: 2px dashed var(--warn); border-radius: 0; width: 2px; }
 
 .db .wk-body {
-  overflow: auto; max-height: calc(100vh - 340px); min-height: 260px; touch-action: pan-x pan-y;
+  overflow: auto; max-height: calc(100vh - 360px); min-height: 260px; touch-action: pan-x pan-y;
   scrollbar-width: thin; scrollbar-color: #2a3140 transparent;
 }
 .db .wk-body::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -487,7 +496,7 @@
      middle looks like the block has been cut in two. */
   background: linear-gradient(var(--tint, transparent), var(--tint, transparent)), var(--panel);
 }
-.db .wk-block .who { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db .wk-block .who { color: inherit; font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A time never breaks across two lines. Half a range on one line and half
    on the next is not a shorter label, it is a wrong-looking one. */
 .db .wk-block .tm { opacity: 0.75; font-variant-numeric: tabular-nums; display: block; white-space: nowrap; }
@@ -554,10 +563,6 @@
   .db-window .win-head { padding: 7px 12px 6px; }
   .db .strip { padding: 6px 12px; }
   .db .readout { padding: 6px 12px; gap: 10px; }
-  /* "Book a time", which on a phone is a heading over a row of controls
-     that already say what they are for. What is left of the row — whose
-     slot it is, and until when — is the only place a phone says it. */
-  .db .cal-head .fold-title { display: none; }
   /* Seven keys to a grid whose colours are its own legend, across a screen
      with no width to spare for them. */
   .db .cal-legend { display: none; }
@@ -605,249 +610,274 @@
 }
 
 /* =====================================================================
-   Bosses Due, from tibia-bot/src/main/resources/web/bosses.css.
+   Alerts, from tibia-bot/src/main/resources/web/alerts.css.
 
    Scoped under .db like everything above, with the real page's class
    names kept, so a rule here can be found there by searching for it.
-   What the page leaves out (bosses.js says what, and why) has no rules
-   here either: the map, the loot, the side panel, the tile size slider.
+   alerts.js says what the page leaves out, and why.
    ===================================================================== */
-
-/* ---- The list's bar: All or My Alerts, Suggested Checks, tiles | rows */
-.db .fpick, .db .froute {
-  display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 6px; background: none; cursor: pointer;
-  font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap;
+.db-mp {
+  --spr: 128px; --tcol: 160px; --ms: 2;
+  position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); height: calc(var(--db-feed) + 49px);
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px; margin-bottom: 12px; overflow: hidden;
 }
-.db .fpick { margin: -5px 0 -5px -6px; padding: 5px 6px; color: var(--muted); }
-.db .fpick:hover, .db .fpick[aria-expanded="true"] { background: rgba(255, 255, 255, 0.05); }
-.db .fpick .show-label { display: inline-flex; align-items: center; gap: 6px; }
-.db .fpick .ic, .db .froute .ic { font-size: 13px; }
-.db .fpick .show-label .ic { color: var(--accent); }
-.db .fpick .chev { font-size: 12px; color: var(--muted); transition: transform 0.15s ease; }
-.db .fpick[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.db .fcount { font-weight: 400; color: var(--muted); letter-spacing: 0; text-transform: none; }
-.db .froute { margin-block: -5px; padding: 5px 9px; color: var(--muted); }
-.db .froute:hover { color: var(--text); }
-.db .froute[aria-pressed="true"] { color: var(--text-strong); background: rgba(91, 140, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(91, 140, 255, 0.4); }
-.db .froute[aria-pressed="true"] .ic { color: var(--accent); }
-.db .fpick:focus-visible, .db .froute:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.db-mp.open { grid-template-columns: 76px 320px minmax(0, 1fr); }
+.db-mp[data-size="0"], .db-mp[data-size="1"] { --spr: 64px; --tcol: 104px; --ms: 1; }
+.db-mp[data-size="3"] { --spr: 192px; --tcol: 224px; --ms: 3; }
+.db-mp button { font-family: inherit; }
+.db-mp :is(button, a, .tile, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* The show menu. A child of .db rather than of the panel, whose rounded
-   corners clip whatever hangs out of it. */
-.db-menu {
-  position: absolute; z-index: 26; min-width: 220px; max-width: 320px;
-  background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); display: grid; gap: 2px;
+/* ---- The rail ---- */
+.db .mp-rail { display: flex; flex-direction: column; gap: 4px; min-height: 0; padding: 8px 6px; background: rgba(0, 0, 0, 0.22); border-right: 1px solid var(--panel-border); }
+.db .mp-tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; padding: 10px 2px 8px;
+  border: 0; border-radius: 8px; background: none; color: var(--muted); font: 600 10px/1.2 var(--mono); cursor: pointer;
 }
-.db-menu[hidden] { display: none; }
-.db-menu .mitem {
-  background: none; border: 0; color: var(--text); text-align: left; font: inherit; font-size: 12.5px; line-height: 1.35;
-  padding: 7px 8px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+.db .mp-tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+.db .mp-tab.on { color: var(--text-strong); background: rgba(91, 140, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(91, 140, 255, 0.4); }
+.db .mp-ico { width: 16px; height: 16px; object-fit: contain; }
+.db .mp-tab > .mp-ico { width: 28px; height: 28px; margin: -4px 0; }
+.db .mp-tab > .uemo { font-size: 18px; line-height: 20px; }
+.db .mp-sep { flex: none; width: 40px; height: 1px; margin: auto auto 4px; border: 0; background: var(--panel-border); }
+.db .mp-badge {
+  position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+  background: var(--panel); border: 1px solid rgba(255, 138, 138, 0.45); color: #ff8a8a; font: 600 9.5px/14px var(--mono);
 }
-.db-menu .mitem:hover { background: rgba(255, 255, 255, 0.05); }
-.db-menu .mitem.on { background: rgba(91, 140, 255, 0.13); }
-.db-menu .mitem .ic { color: var(--muted); }
-.db-menu .mitem.on .ic { color: var(--accent); }
-.db-menu .mcount { margin-left: auto; padding-left: 12px; font: 11px var(--mono); color: var(--muted); }
-.db-menu .msep { height: 1px; margin: 4px 2px; background: var(--panel-border); }
-.db-menu .mcheck { align-items: flex-start; }
-.db-menu .mcheck.on { background: none; }
-.db-menu .mcheck.on:hover { background: rgba(255, 255, 255, 0.05); }
-.db-menu .cbox { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; margin-top: 1px; border: 1px solid #2a3142; border-radius: 4px; }
-.db-menu .mcheck.on .cbox { border-color: var(--gold); background: rgba(240, 199, 94, 0.18); color: var(--gold); }
-.db-menu .mcheck .cbox .ic { font-size: 12px; color: inherit; }
-.db-menu .mlines { display: grid; gap: 2px; }
-.db-menu .mlines small { color: var(--muted); font-size: 11.5px; }
 
-/* ---- One boss's words: its chance, its name, its status line ---- */
-.db .bemo { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; display: inline-block; vertical-align: middle; }
-.db .bname { font: 600 13px var(--mono); color: var(--text-strong); }
-.db .xn { font: 12px var(--mono); color: var(--muted); }
-.db .pchip { font: 700 12px var(--mono); border-radius: 5px; padding: 2px 7px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* ---- The list's bar ---- */
+.db .mp-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.db .shead { flex: none; min-height: 49px; padding-block: 8px; row-gap: 8px; }
+.db .shead .pt-title { display: inline-flex; align-items: center; gap: 8px; margin-right: 12px; white-space: nowrap; }
+.db .shead .uemo { font-size: 14px; line-height: 1; }
+.db .shead .pt-lead, .db .shead .pt-end { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; text-transform: none; letter-spacing: normal; font-weight: 400; margin-block: 0; }
+.db .seg2 { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(255, 255, 255, 0.02); }
+.db .seg2 button { padding: 5px 10px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: 600 12px var(--mono); cursor: pointer; white-space: nowrap; }
+.db .seg2 button:hover { color: var(--text); }
+.db .seg2 button[aria-pressed="true"] { color: var(--text-strong); background: rgba(91, 140, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(91, 140, 255, 0.4); }
+.db .seg2 .n { font-weight: 400; color: var(--muted); }
+.db .fbtn {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border: 1px solid var(--panel-border);
+  border-radius: 7px; background: rgba(255, 255, 255, 0.02); color: var(--text); font: 600 12px var(--mono); cursor: pointer; white-space: nowrap;
+}
+.db .fbtn:hover { border-color: rgba(91, 140, 255, 0.45); }
+.db .fbtn .ic { font-size: 15px; color: var(--muted); }
+.db .fbtn[aria-pressed="true"].suggest { color: var(--text-strong); background: rgba(91, 140, 255, 0.14); border-color: rgba(91, 140, 255, 0.45); }
+.db .fbtn[aria-pressed="true"].suggest .ic { color: var(--accent); }
+.db .fbtn.every { color: var(--muted); }
+.db .fbtn.every.on { color: var(--gold); border-color: rgba(240, 199, 94, 0.45); }
+.db .fsel { font-weight: 400; color: var(--muted); }
+.db .fsel b { color: var(--text-strong); }
+.db .fsel .ic { font-size: 12px; }
+.db .fsel select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: 600 12px var(--mono); }
+.db .fsel:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.db .fsel option { background: #12151c; color: var(--text); }
+
+.db .tsize { display: inline-flex; align-items: center; gap: 1px; color: var(--muted); }
+.db .tsize button { display: inline-grid; place-items: center; width: 22px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer; font-size: 13px; }
+.db .tsize button:hover { color: var(--text-strong); }
+.db .tsize button:last-child { font-size: 15px; }
+.db .tsize input { --fill: calc(6px + (100% - 12px) * var(--t, 0.67)); appearance: none; -webkit-appearance: none; width: 72px; height: 24px; margin: 0 3px; padding: 0; background: none; cursor: pointer; }
+.db .tsize input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(91, 140, 255, 0.6) var(--fill), #2a3142 var(--fill)); }
+.db .tsize input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(91, 140, 255, 0.6) var(--fill), #2a3142 var(--fill)); }
+.db .tsize input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #dfe5f0; }
+.db .tsize input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #dfe5f0; }
+
+/* ---- The list ---- */
+.db .mp-list, .db .mp-card { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2a3140 transparent; }
+.db .bm-sec { padding: 12px 8px 8px; border-bottom: 1px solid var(--panel-border); }
+.db .bm-sec:last-of-type { border-bottom: 0; }
+.db .bm-sec h4 { display: flex; align-items: center; gap: 6px; margin: 0 6px 6px; font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); }
+.db .bm-sec h4 .ic, .db .bm-sec h4 .ab { font-size: 13px; }
+.db .mp-n { margin-left: auto; font: 500 10px var(--mono); letter-spacing: 0; text-transform: none; }
+.db .mp-of { font-weight: 500; letter-spacing: 0; text-transform: none; }
+.db .mp-fold { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.db .mp-fold:hover { color: var(--text-strong); }
+.db .mp-fold .chev { transition: transform 0.15s; }
+.db .mp-fold[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.db .foot2 { margin: 10px 14px 14px; font-size: 11.5px; color: var(--muted); }
+
+.db .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tcol), 1fr)); gap: 10px; padding: 0 4px 4px; }
+.db .tile {
+  position: relative; display: flex; flex-direction: column; min-width: 0; padding: 8px 10px 10px; line-height: 1.4;
+  border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(255, 255, 255, 0.02);
+}
+.db .tile.mg { box-shadow: inset 0 -3px 0 var(--edge, transparent); }
+.db .tile[data-open] { cursor: pointer; }
+.db .tile[data-open]:hover { border-color: rgba(91, 140, 255, 0.35); }
+.db .tile[data-found] { border-color: rgba(240, 199, 94, 0.45); background: rgba(240, 199, 94, 0.05); }
+.db .tile .tt { display: flex; align-items: center; gap: 4px; min-height: 24px; }
+.db .tile .t-acts { margin-left: auto; display: inline-flex; margin-block: -3px; }
+.db .tile .tspr { display: grid; place-items: center; min-height: var(--spr); margin: 2px 0 4px; overflow: hidden; }
+.db .tile.quiet .tspr img { opacity: 0.45; filter: grayscale(0.6); }
+.db .tile.off .tspr img { opacity: 0.5; filter: grayscale(0.7); }
+.db .tile.off .bname { color: var(--muted); }
+.db .tile .tname { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; }
+.db .bname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-strong); }
+.db .bemo { width: 13px; height: 13px; object-fit: contain; flex: none; }
+.db .tile .st-line { height: 15px; line-height: 15px; margin-top: 1px; overflow: hidden; text-align: center; }
+.db .tile .st-line .st { display: block; overflow: hidden; text-overflow: ellipsis; }
+.db .tile.is-hidden > :not(.tt) { opacity: 0.5; }
+.db .lvl { font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; }
+.db .cp { white-space: nowrap; }
+.db .cp img { width: 11px; height: 11px; margin-right: 2px; vertical-align: -1px; }
+.db .st { font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; }
+.db .st .ic { font-size: 12px; color: var(--accent); margin-right: 3px; vertical-align: -2px; }
+.db .st.found { color: var(--gold); }
+.db .star { flex: none; color: var(--gold); }
+.db :is(.st, .pchip) .star { width: 12px; height: 12px; vertical-align: -2px; }
+.db .st .star { margin-right: 3px; }
+.db .pchip { flex: none; font: 700 11px var(--mono); border-radius: 5px; padding: 1px 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .db .pchip.high { color: var(--high); background: rgba(62, 207, 142, 0.12); border: 1px solid rgba(62, 207, 142, 0.35); }
 .db .pchip.low { color: #ff8a8a; background: rgba(224, 86, 62, 0.12); border: 1px solid rgba(224, 86, 62, 0.4); }
 .db .pchip.none { color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border); }
 .db .pchip.unseen { color: var(--muted); border: 1px dashed var(--panel-border); font-weight: 400; }
 .db .pchip.mwc { color: #8fb0ff; background: rgba(91, 140, 255, 0.14); border: 1px solid rgba(91, 140, 255, 0.45); }
-.db .pchip.shut { color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px dashed var(--panel-border); }
 .db .pchip.found { color: var(--gold); background: rgba(240, 199, 94, 0.12); border: 1px solid rgba(240, 199, 94, 0.45); }
-.db .pchip .ic { font-size: 13px; vertical-align: -2px; }
-.db .star { color: var(--gold); flex-shrink: 0; }
-.db .pchip.found .star { width: 12px; height: 12px; vertical-align: -2px; }
-.db .st { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font: 11px var(--mono); color: var(--muted); white-space: nowrap; }
-.db .st .ic { font-size: 12px; color: var(--accent); }
-.db .st.found { color: var(--gold); }
-.db .st.found .star { width: 12px; height: 12px; }
-.db .hid-tag {
-  display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 6px; white-space: nowrap;
-  font: 10.5px var(--mono); color: var(--muted); border: 1px dashed var(--panel-border); border-radius: 999px;
-}
-.db .hid-tag .ic { font-size: 11px; }
-.db .empty-rows { padding: 22px 16px; color: var(--muted); font-size: 13px; text-align: center; }
-.db-bosses .foot { font-size: 11.5px; color: var(--muted); margin: 2px 2px 0; line-height: 1.5; }
+.db .hid-tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; white-space: nowrap; font: 10.5px var(--mono); color: var(--muted); border: 1px dashed var(--panel-border); border-radius: 999px; }
 
-/* The two buttons every boss carries: hide, and the alert star. */
 .db .astar, .db .hbtn {
-  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: 0 0 30px;
-  padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer;
+  display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); font-size: 15px; cursor: pointer;
 }
-.db .astar .ic, .db .hbtn .ic { font-size: 17px; }
-.db .astar .star-on { display: none; width: 17px; height: 17px; }
-.db .astar:hover { color: var(--gold); background: rgba(240, 199, 94, 0.1); }
-.db .astar.on { color: var(--gold); }
-.db .astar.on .star-off { display: none; }
-.db .astar.on .star-on { display: block; }
-.db .hbtn:hover { color: var(--text-strong); background: rgba(255, 255, 255, 0.06); }
-.db .astar:focus-visible, .db .hbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-/* A sprite is hidden until bosses.js has sized it a whole number of
-   device pixels per sprite pixel; until then it would be drawn blurred
-   at whatever size the box gave it. */
-.db .tspr img, .db img.wm, .db .bspot img { image-rendering: pixelated; }
-.db .tspr img:not(.fit), .db img.wm:not(.fit), .db .bspot img:not(.fit) { visibility: hidden; }
-
-/* ---- Tiles ---- */
-.db-bosses .tiles { padding: 12px; }
-.db .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-.db .tile {
-  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 150px; padding: 8px 10px 10px; cursor: pointer;
-  border: 1px solid var(--panel-border); border-radius: 10px; background: rgba(255, 255, 255, 0.02);
-  box-shadow: inset 0 -3px 0 var(--edge, transparent); line-height: 1.4;
-}
-.db .tile:hover { border-color: rgba(91, 140, 255, 0.35); }
-.db .tile[data-found] { border-color: rgba(240, 199, 94, 0.45); background: rgba(240, 199, 94, 0.05); }
-.db .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.db .tile .tt { display: flex; align-items: center; gap: 4px; }
-.db .tile .t-acts { margin-left: auto; display: inline-flex; align-items: center; margin-block: -6px; }
+.db .astar .ab { font-size: 12px; line-height: 1; opacity: 0.4; }
+.db .astar.on .ab { opacity: 0.7; }
+.db .astar:hover, .db .hbtn:hover { background: rgba(255, 255, 255, 0.07); color: var(--text-strong); }
+.db .astar:hover .ab { opacity: 1; }
 .db .tile .hbtn { opacity: 0; }
 .db .tile:hover .hbtn, .db .tile .hbtn:focus-visible, .db .tile.is-hidden .hbtn { opacity: 1; }
-.db .tile .tspr { flex: 1; display: grid; place-items: center; min-height: 128px; margin-bottom: 6px; }
-.db .tile.quiet .tspr img { opacity: 0.45; filter: grayscale(0.6); }
-.db .tile .tname { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
-.db .tile .tname .bname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.db .tile .tname .bemo { width: 14px; height: 14px; }
-.db .tile .st-line { height: 16px; line-height: 16px; overflow: hidden; text-align: center; }
-.db .tile .st { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.db .tile .st .ic, .db .tile .st .star { margin-right: 4px; vertical-align: -2px; }
-.db .tile.is-hidden > :not(.tt) { opacity: 0.5; }
 
-/* Suggested Checks' areas, and the fold the hidden bosses wait in. */
-.db .aband { grid-column: 1 / -1; padding: 6px 2px 0; }
-.db .ahead {
-  display: flex; align-items: center; gap: 10px; line-height: 1.4;
-  font: 600 11px var(--mono); color: var(--text-strong); text-transform: uppercase; letter-spacing: 0.1em;
-}
-.db .aband .ahead { font-size: 10.5px; }
-.db .ahead .ic { color: var(--accent); font-size: 13px; }
-.db .acount, .db .aup { font-weight: 400; text-transform: none; letter-spacing: 0; }
-.db .acount { color: var(--muted); }
-.db .aup { color: var(--text); }
-.db .hfold-btn {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: none; cursor: pointer;
-  font: 600 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; text-align: left;
-}
-.db .hfold-btn:hover { color: var(--text-strong); }
-.db .hfold-btn .ic { font-size: 14px; }
-.db .hfold-btn .acount { text-transform: none; letter-spacing: 0; font-weight: 400; }
-.db .hfold-btn .chev { margin-left: auto; transition: transform 0.15s; }
-.db .hfold-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.db .aband.hfold .hfold-btn { padding: 8px 2px 2px; font-size: 10.5px; }
+/* A sprite is hidden until alerts.js has sized it a whole number of device
+   pixels to a sprite pixel; until then the box would draw it blurred. */
+.db img.art { max-width: 100%; image-rendering: pixelated; }
+.db img.art:not(.fit) { visibility: hidden; }
 
-/* ---- Rows ---- */
-.db-bosses .db-rows { display: none; }
-.db-bosses.as-rows .db-rows { display: block; }
-.db-bosses.as-rows .tiles { display: none; }
-.db .btable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.db .btable th {
-  text-align: left; font: 600 9.5px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
-  padding: 9px 12px; border-bottom: 1px solid var(--panel-border); white-space: nowrap;
+/* The slider's far end: a row each. */
+.db-mp[data-size="0"] .tgrid { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.db-mp[data-size="0"] .tgrid .tile {
+  display: grid; grid-template-columns: 32px minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 0 10px;
+  padding: 4px 8px 4px 10px; border-color: transparent; border-radius: 6px; background: none; box-shadow: inset 3px 0 0 var(--edge, transparent);
 }
-.db .btable td { padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); vertical-align: middle; line-height: 1.4; }
-.db .btable tr:last-child td { border-bottom: 0; }
-.db .btable tr td:first-child { box-shadow: inset 2px 0 0 var(--edge, transparent); }
-.db .btable .r { text-align: right; }
-.db .btable tr[data-card] { cursor: pointer; }
-.db .btable tr[data-card]:hover td { background: rgba(255, 255, 255, 0.025); }
-.db .btable tr[data-card]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.db .btable tr.found td { background: rgba(240, 199, 94, 0.05); }
-.db .bcell { min-width: 190px; position: relative; overflow: hidden; }
-.db .bline { display: flex; align-items: center; gap: 8px; position: relative; }
-.db .bline .st { margin-left: 8px; }
-.db img.wm { position: absolute; right: -6px; top: 0; bottom: 0; margin: auto; opacity: 0.17; pointer-events: none; }
-.db .btable .seen { font: 11.5px var(--mono); color: var(--muted); white-space: nowrap; }
-.db .btable th.al, .db .btable td.al { width: 78px; padding-left: 4px; text-align: right; }
-.db .btable th.al { padding-top: 3px; padding-bottom: 3px; }
-.db .al-in { display: inline-flex; align-items: center; gap: 2px; justify-content: flex-end; }
-.db .btable tbody .astar:not(.on) { opacity: 0.4; }
-.db .btable tbody tr:hover .astar, .db .btable tbody .astar:focus-visible { opacity: 1; }
-.db .btable tbody .hbtn { opacity: 0; }
-.db .btable tbody tr:hover .hbtn, .db .btable tbody .hbtn:focus-visible, .db .btable tbody tr.is-hidden .hbtn { opacity: 1; }
-.db .btable tr.area td { background: rgba(255, 255, 255, 0.025); padding: 7px 12px; border-bottom: 1px solid var(--panel-border); box-shadow: none; }
-.db .btable tr.hfold td { padding: 0; background: rgba(255, 255, 255, 0.025); border-top: 1px solid var(--panel-border); box-shadow: none; }
-.db .btable tr.is-hidden td:not(.al) > :not(.wm),
-.db .btable tr.is-hidden .bline > :not(span),
-.db .btable tr.is-hidden .bline > span > :not(.hid-tag) { opacity: 0.5; }
-.db .btable tr.is-hidden td.bcell > .bline { opacity: 1; }
-.db .btable tr.is-hidden td > .wm { opacity: 0.07; }
+.db-mp[data-size="0"] .tgrid .tile:hover { background: rgba(255, 255, 255, 0.04); }
+.db-mp[data-size="0"] .tgrid .tile[data-found] { background: rgba(240, 199, 94, 0.05); }
+.db-mp[data-size="0"] .tgrid .tspr { grid-area: 1 / 1; min-height: 32px; margin: 0; }
+.db-mp[data-size="0"] .tgrid .tspr img { max-width: 32px; max-height: 32px; object-fit: contain; }
+.db-mp[data-size="0"] .tgrid .tname { grid-area: 1 / 2; }
+.db-mp[data-size="0"] .tgrid .st-line { grid-area: 1 / 3; text-align: left; }
+.db-mp[data-size="0"] .tgrid .tt { grid-area: 1 / 4; gap: 10px; }
 
-/* ---- A boss, opened: the real page's window, as a phone opens it ---- */
-.db-bwin {
-  position: fixed; inset: 0; z-index: 42; display: flex; align-items: center; justify-content: center;
-  background: rgba(4, 5, 8, 0.72); backdrop-filter: blur(2px);
+/* ---- What is live, above the list ---- */
+.db .bm-sec.rt-now { --now: 240, 199, 94; margin: 10px 8px; padding: 10px 6px 8px; border: 1px solid rgba(var(--now), 0.35); border-radius: 12px; background: linear-gradient(180deg, rgba(var(--now), 0.08), rgba(var(--now), 0.02) 70%); container: now / inline-size; }
+.db .rt-now h4 { color: rgb(var(--now)); }
+.db .rt-now h4 .lr-end { margin: -4px 0 -4px auto; }
+.db .ln-a, .db .rt-live { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 10px; padding: 0 6px 4px; }
+.db .rt-ribbon { flex-direction: row; align-items: stretch; gap: 10px; }
+.db .rt-who { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; max-width: 62%; }
+.db .rt-who .tspr { flex: none; width: var(--spr); margin: 0; }
+.db .rt-tx { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.db .rt-tx .tname { max-width: 100%; }
+.db .rt-tx .st-line { height: auto; text-align: left; max-width: 100%; }
+.db .rt-stage { color: rgb(var(--now)); font: 600 10.5px var(--mono); }
+.db .rt-emo { font-size: calc(var(--spr) * 0.42); line-height: 1; }
+.db .bm-ago { display: inline-flex; align-items: center; gap: 4px; color: #ff8a8a; font: 600 11px var(--mono); }
+.db .rt-map { position: relative; flex: 1; min-width: 0; min-height: 80px; }
+.db .rt-ink {
+  position: absolute; inset: 0; border-radius: 6px; background: #000 calc(36% - 61.6px * var(--ms)) 50% / calc(440px * var(--ms)) auto no-repeat; image-rendering: pixelated;
+  filter: saturate(0.55) brightness(0.62); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
 }
-.db-bwin[hidden] { display: none; }
-.db .bwin-box {
-  display: flex; flex-direction: column; width: min(560px, calc(100vw - 28px)); max-height: calc(100vh - 40px);
-  background: var(--panel); border: 1px solid #2a3142; border-radius: 14px; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6); overflow: hidden;
+.db .rt-at {
+  position: absolute; left: 36%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid rgb(var(--now)); border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.65), 0 0 9px rgba(var(--now), 0.5);
 }
-.db .bwin-head {
-  flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px 8px 6px;
-  border-bottom: 1px solid var(--panel-border); box-shadow: inset 0 -2px 0 var(--edge, transparent);
+.db .rt-lab {
+  position: absolute; left: calc(36% + 14px); top: 50%; transform: translateY(-50%); display: flex; align-items: baseline; gap: 6px; max-width: calc(64% - 22px);
+  font: 11px/1.3 var(--mono); color: var(--text); text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 7px rgba(0, 0, 0, 0.85);
 }
-.db .bwin-head .bname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.db .bwin-back {
-  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
-  border: 0; border-radius: 8px; background: none; color: var(--text-strong); font-size: 20px; cursor: pointer;
+.db .rt-lab b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-strong); }
+.db .rt-bell { position: absolute; z-index: 1; top: 8px; right: 5px; }
+.db .rt-could { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.db .rt-could > span:first-child { font: 600 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.db .rt-could > span:last-child { display: flex; gap: 6px; }
+.db .rt-could img { width: 36px; height: 36px; object-fit: contain; }
+
+.db .ln-rep { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--panel-border); border-left: 3px solid var(--gold); border-radius: 10px; background: rgba(255, 255, 255, 0.02); font-size: 12.5px; }
+.db .ln-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-bottom: 7px; border-bottom: 1px solid var(--panel-border); }
+.db .ln-state { display: inline-flex; align-items: center; gap: 5px; color: var(--gold); font-weight: 600; white-space: nowrap; }
+.db .ln-by { color: var(--muted); }
+.db :is(.ln-rep, .lr) b { color: var(--text-strong); font-weight: 600; }
+.db .ln-lines { margin: 0; padding: 0; list-style: none; color: var(--muted); }
+.db .ln-lines .ic { margin-right: 6px; font-size: 13px; vertical-align: -2px; }
+.db .ln-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: auto; }
+.db .lr-dc { width: 14px; height: 14px; margin: 0 4px 0 2px; vertical-align: -2px; color: #5865f2; }
+.db .st .lr-dc { width: 12px; height: 12px; color: #5865f2; }
+
+.db .lr { --live: 79, 201, 133; display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 4px 4px 0; font-size: 12.5px; }
+.db .lr time { flex: none; color: var(--muted); font: 10.5px var(--mono); opacity: 0.85; }
+.db .lr-top { padding-bottom: 10px; background: linear-gradient(rgb(var(--live)) 0 0) 0 100% / 28px 2px no-repeat; }
+.db .lr-head { display: flex; align-items: center; gap: 4px 12px; }
+.db .lr-place { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; }
+.db .lr-place .ic { color: rgb(var(--live)); }
+.db .lr-fl { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.db .lr-by { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.db .lr-lead { display: flex; gap: 8px; margin: 0; color: var(--text-strong); font-size: 14px; line-height: 1.35; }
+.db .lr-lead::before { content: "\201C"; margin-top: 1px; color: rgb(var(--live)); font: 700 24px/0.9 Georgia, serif; }
+.db .lr-tl { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--panel-border); list-style: none; }
+.db .lr-tl li { display: flex; align-items: center; gap: 10px; }
+.db .lr-dot { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(var(--live), 0.18); font-size: 12px; }
+.db .lr-tx { flex: 1; min-width: 0; color: var(--muted); }
+.db .lr-acts { display: flex; justify-content: flex-end; margin-top: auto; }
+.db .lr-b { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: rgba(var(--live), 0.2); color: rgb(var(--live)); font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.db .lr-b:hover { background: rgba(var(--live), 0.3); }
+.db .lr-b[disabled] { background: rgba(var(--live), 0.08); cursor: default; }
+
+.db .cbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--panel-border); background: rgba(255, 255, 255, 0.03); color: var(--text);
+  font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: nowrap;
 }
-.db .bwin-back:hover { background: rgba(255, 255, 255, 0.06); }
-.db .bwin-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.db .bwin-body {
-  flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 16px; line-height: 1.4;
-  scrollbar-width: thin; scrollbar-color: #2a3140 transparent;
+.db .cbtn:hover:not([disabled]) { border-color: rgba(91, 140, 255, 0.45); }
+.db .cbtn .ic { font-size: 15px; }
+.db .cbtn.found { color: #ff8a8a; border-color: rgba(224, 86, 62, 0.45); background: rgba(224, 86, 62, 0.1); }
+.db .cbtn[disabled] { opacity: 0.4; cursor: default; }
+.db .cbtn.done[disabled] { opacity: 0.75; }
+
+/* ---- A boss, opened: its card, and the map beside it ---- */
+.db-mp.open .mp-side { border-right: 1px solid var(--panel-border); }
+.db .mp-card { display: flex; flex-direction: column; }
+.db .mp-card > * { flex-shrink: 0; }
+.db .mp-hero { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 48px 14px 14px; border-bottom: 1px solid var(--panel-border); }
+.db .mp-hero > .astar { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; }
+.db .mp-hero > .astar .ab { font-size: 17px; opacity: 0.75; }
+.db .mp-hero > .astar.on .ab { opacity: 1; }
+.db .mp-stage {
+  flex: none; width: 80px; height: 80px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--panel-border);
+  background: radial-gradient(ellipse at 50% 85%, rgba(255, 255, 255, 0.09), transparent 65%), rgba(0, 0, 0, 0.3);
 }
-.db .bwin-body .killed { font: 10px var(--mono); color: var(--muted); }
-.db .bwin-body .st-line { margin-top: 5px; }
-.db .card-open { margin-top: 10px; }
-.db .mtabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 0 8px; }
-.db .mtab { font: 11px var(--mono); color: var(--muted); background: none; border: 1px solid var(--panel-border); border-radius: 999px; padding: 2px 9px; cursor: pointer; }
-.db .mtab:hover { color: var(--text); }
-.db .mtab.on { color: var(--text-strong); border-color: var(--accent); background: rgba(91, 140, 255, 0.1); }
-/* Where the real window has its map: the boss on the spot the map would
-   pin, ringed the way the map rings it, and the spot spelt out below. */
-.db .bspot {
-  position: relative; height: 170px; border-radius: 8px; border: 1px solid var(--panel-border);
-  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 32px;
-  background: radial-gradient(55% 65% at 50% 70%, rgba(91, 140, 255, 0.07), transparent 70%), rgba(255, 255, 255, 0.02);
-}
-.db .bspot img { position: relative; z-index: 1; }
-.db .bspot .ring {
-  position: absolute; left: 50%; bottom: 26px; width: 40px; height: 14px; margin-left: -20px; border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.6); background: rgba(0, 0, 0, 0.35); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
-}
-.db .card-mapfoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font: 10.5px var(--mono); color: var(--muted); margin-top: 6px; }
-.db .card-mapfoot a, .db .ws-foot a { display: inline-flex; gap: 3px; align-items: center; }
+.db .mp-stage img { max-width: 64px; max-height: 64px; }
+.db .mp-hero-t { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.db .mp-hero-t h3 { margin: 0; color: var(--text-strong); font-size: 16px; font-weight: 600; line-height: 1.25; }
+.db .mp-hero-t .st { font-size: 11.5px; }
+.db .mp-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--text); cursor: pointer; text-align: left; }
+.db .mp-row:hover { background: rgba(255, 255, 255, 0.04); }
+.db .mp-row.on { background: rgba(91, 140, 255, 0.1); box-shadow: inset 2px 0 0 var(--accent); }
+.db .mp-row .chev { margin-left: auto; color: var(--muted); font-size: 13px; }
+.db .bm-tx { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 1.35; }
+.db .bm-tx b { color: var(--text-strong); font-weight: 600; }
+.db .bm-sub { color: var(--muted); font-size: 11.5px; }
+.db .mp-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--panel-border); background: var(--panel); }
+.db .mp-foot .cbtn { padding: 0 9px; }
+.db .f-bottom { display: flex; align-items: center; gap: 6px; }
+.db .f-btns { margin-left: auto; display: inline-flex; gap: 6px; }
+.db .mp-foot .f-status { align-items: flex-start; }
+.db .mp-foot .f-status .ic { color: var(--high); margin-top: 1px; }
 
 /* TibiaWiki's numbers. */
-.db .bcard { background: var(--panel); border: 1px solid rgba(91, 140, 255, 0.35); border-radius: 10px; padding: 10px 12px 12px; margin-top: 10px; }
+.db .card-stats { margin: 12px 14px; }
 .db .ws-tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-.db .ws-tiles > div { position: relative; min-width: 0; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--panel-border); border-radius: 7px; padding: 4px 7px; }
-.db .ws-tiles em {
-  display: flex; align-items: center; gap: 4px; font: 9.5px var(--mono); font-style: normal; color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden;
-}
+.db .ws-tiles > div { min-width: 0; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--panel-border); border-radius: 7px; padding: 4px 7px; }
+.db .ws-tiles em { display: flex; align-items: center; gap: 4px; font: 9.5px var(--mono); font-style: normal; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; }
 .db .ws-tiles b { display: block; font: 600 13px var(--mono); color: var(--text-strong); line-height: 32px; }
 .db .ws-i9 { width: 9px; height: 9px; image-rendering: pixelated; flex: none; }
-.db .ws-scrolls { display: flex; gap: 2px; align-items: center; min-height: 32px; }
+.db .ws-scrolls { display: flex; gap: 2px; align-items: center; min-height: 32px; overflow: hidden; }
 .db .ws-scroll { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
 .db .ws-scroll.fist { padding: 7px; }
 .db .ws-noprot { font: 600 13px var(--mono); color: var(--muted); }
@@ -860,10 +890,7 @@
 }
 .db .ws-lab { display: flex; margin: 11px 0 6px; font: 600 9.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
 .db .ws-els { display: flex; flex-wrap: wrap; gap: 4px; }
-.db .ws-els .el {
-  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 5px; font: 600 11px var(--mono);
-  color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
-}
+.db .ws-els .el { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 5px; font: 600 11px var(--mono); color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border); }
 .db .ws-els .el:not(.weak):not(.strong):not(.immune) { padding-right: 3px; }
 .db .ws-els .wi { width: 18px; height: 18px; image-rendering: pixelated; display: block; }
 .db .ws-els .el.weak { color: var(--high); border-color: rgba(62, 207, 142, 0.35); background: rgba(62, 207, 142, 0.08); }
@@ -871,75 +898,53 @@
 .db .ws-els .el.immune { color: #ff8a8a; border-color: rgba(224, 86, 62, 0.35); background: rgba(224, 86, 62, 0.07); }
 .db .ws-els .noinvis { width: 18px; height: 18px; align-self: center; image-rendering: pixelated; }
 .db .ws-foot { display: flex; justify-content: flex-end; margin-top: 10px; font-size: 11px; }
+.db .ws-foot a { display: inline-flex; gap: 3px; align-items: center; }
 
-/* Checks since server save, and what can be said about the boss. */
-.db .card-i { margin-top: 10px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px; padding: 10px; }
-.db .card-i .sw-label {
-  display: block; font: 9px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); padding: 1px 2px 8px;
+.db .mp-map { position: relative; display: none; min-width: 0; overflow: hidden; background: #000; touch-action: pan-y; user-select: none; cursor: grab; }
+.db .mp-map.sea { background: #336699; }
+.db-mp.open .mp-map { display: block; }
+.db .mp-map:active { cursor: grabbing; }
+.db .tm-layer { position: absolute; left: 50%; top: 50%; }
+.db .tm-layer > img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.db .tm-here { position: absolute; left: 50%; top: 50%; transform: translate(-50%, calc(-100% + 22px)); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.db .tm-here img { max-width: none; margin-bottom: -4px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)); }
+.db .tm-here .pchip { background-color: #14181f; }
+.db .tm-pill {
+  position: absolute; right: 8px; display: flex; align-items: center; padding: 2px; border: 1px solid var(--panel-border); border-radius: 999px;
+  background: rgba(18, 21, 28, 0.92); color: var(--text-strong); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); font: 600 11px var(--mono); cursor: default;
 }
-.db .side-checks { display: grid; gap: 4px; }
-.db .look { font: 11px var(--mono); color: var(--text); display: flex; align-items: flex-start; gap: 4px; line-height: 1.35; overflow-wrap: anywhere; }
-.db .look > .ic { font-size: 12px; color: var(--accent); margin-top: 1px; }
-/* .dc on the real page; here that is the Discord client's own class. */
-.db .look .look-dc { color: var(--muted); }
-.db .look.none, .db .look.more { color: var(--muted); }
-.db .look.more { padding-left: 16px; }
-.db .look .at-name { font-weight: 700; color: var(--text); }
-.db .look .undo { margin-left: auto; padding: 0 2px; border: 0; background: none; color: var(--muted); cursor: pointer; display: inline-flex; }
-.db .look .undo .ic { font-size: 13px; }
-.db .look .undo:hover { color: var(--bad); }
-.db .look .undo:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; }
-.db .card-do { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; margin-top: 10px; }
-.db .card-i > .card-do:first-child { margin-top: 0; }
-/* After .astar, which the window's star also is: the button it sits in
-   decides its border and background. */
-.db .cbtn {
-  display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 6px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--panel-border); background: rgba(255, 255, 255, 0.03); color: var(--text);
-  font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: nowrap;
-}
-.db .cbtn .ic { font-size: 15px; }
-.db .cbtn.found { color: #ff8a8a; border-color: rgba(224, 86, 62, 0.45); background: rgba(224, 86, 62, 0.08); }
-.db .cbtn[disabled] { opacity: 0.4; cursor: default; }
-.db .cbtn.done[disabled] { opacity: 0.45; }
-.db .cbtn.wide { grid-column: 1 / -1; }
-.db .cbtn.hide-btn, .db .cbtn.astar-btn { width: auto; height: 36px; flex: none; padding: 0 12px; }
-.db .cbtn.hide-btn.on { color: var(--accent); border-color: rgba(91, 140, 255, 0.5); background: rgba(91, 140, 255, 0.1); }
-.db .cbtn.astar-btn.on { color: var(--gold); border-color: rgba(240, 199, 94, 0.55); background: rgba(240, 199, 94, 0.1); }
-.db .cbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.db .reply-line {
-  display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--panel-border);
-  font-size: 12.5px; line-height: 1.45;
-}
-.db .reply-line > .ic { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
-.db .reply-line.ok { color: var(--high); }
-.db .reply-line.no { color: var(--warn); }
+.db .tm-zoom { top: 8px; flex-direction: column; }
+.db .tm-zoom button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font-size: 14px; cursor: pointer; }
+.db .tm-zoom button:hover { background: rgba(91, 140, 255, 0.16); }
+.db .tm-zoom button[disabled] { opacity: 0.35; cursor: default; background: none; }
+.db .tm-link { top: 8px; right: 48px; gap: 4px; padding: 7px 11px; color: var(--accent); cursor: pointer; }
+.db .tm-floor { bottom: 8px; padding: 6px 14px; }
 
-/* A word beside a button pressed in the list. */
-.db .reply-bubble {
-  position: absolute; z-index: 45; display: inline-flex; align-items: center; gap: 6px; max-width: 280px; padding: 6px 10px; border-radius: 7px;
-  font: 600 11.5px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: nowrap;
-  color: var(--gold); background: #1b2030; border: 1px solid rgba(240, 199, 94, 0.45); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-  pointer-events: none; animation: db-reply-in 0.16s ease-out;
-}
-.db .reply-bubble > .ic { font-size: 14px; flex-shrink: 0; }
-@keyframes db-reply-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .db .mp-fold .chev { transition: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .db .fpick .chev, .db .hfold-btn .chev { transition: none; }
-  .db .reply-bubble { animation: none; }
+@media (max-width: 960px) {
+  .db-mp.open { grid-template-columns: 76px 300px minmax(0, 1fr); }
+  .db .shead .lb { display: none; }
 }
-
 @media (max-width: 720px) {
-  .db .froute .long { display: none; }
-  .db .fpick, .db .froute { letter-spacing: 0.08em; }
-  /* Rows need a width a phone does not have, so it keeps to tiles, two
-     across, as the real page's phone list does. */
-  .db-bosses.as-rows .db-rows { display: none; }
-  .db-bosses.as-rows .tiles { display: block; }
+  /* The rail runs across the top and an opened boss goes under its map. */
+  .db-mp, .db-mp.open { display: flex; flex-direction: column; height: calc(var(--db-feed) + 130px); }
+  .db .mp-rail { flex: none; flex-direction: row; gap: 2px; border-right: 0; border-bottom: 1px solid var(--panel-border); }
+  .db .mp-tab { flex: 1 1 0; padding: 8px 1px 6px; font-size: 9px; }
+  .db .mp-sep { width: 1px; height: auto; margin: 8px 3px; }
+  .db .mp-side { flex: 1; }
+  .db-mp.open .mp-side { border-right: 0; flex: 1 1 60%; }
+  .db-mp.open .mp-map { order: 1; flex: 0 0 38%; }
+  .db-mp.open .mp-side { order: 2; }
+  .db .suggest { display: none; }
+  .db .shead { padding-inline: 12px; }
+  .db .shead .pt-end { flex-basis: auto; margin: 0 0 0 auto; }
+  .db .shead .pt-title { flex-basis: 100%; }
   .db .tgrid { grid-template-columns: 1fr 1fr; gap: 8px; }
-}
-/* dvh, not vh: on a phone 100vh ignores the browser's own chrome. */
-@media (max-width: 620px) {
-  .db .bwin-box { width: 100vw; height: 100vh; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
+  .db-mp[data-size="1"] .tgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .db-mp[data-size="3"] .tgrid { grid-template-columns: minmax(0, 1fr); }
+  .db .rt-ribbon { flex-direction: column; }
+  .db .rt-who { max-width: none; }
+  .db .rt-who .tspr { width: 96px; min-height: 80px; }
+  .db .rt-who img.art { max-height: 96px; object-fit: contain; }
 }
