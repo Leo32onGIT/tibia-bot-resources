@@ -213,9 +213,9 @@ function emo(text) { return caps(esc(text)).replace(CHARS, function (c) { return
 function md(text, ago) {
   var s = caps(esc(text)).replace(CHARS, function (c) { return ':' + CHAR[c] + ':'; });
   s = s.replace(/&lt;t:(-?\d+):D&gt;/g, function (_, n) { return '<span class="dc-ts">' + date(+n, true) + '</span>'; });
-  s = s.replace(/&lt;t:(-?\d+):([st])&gt;/g, function (_, n, how) {
+  s = s.replace(/&lt;t:(-?\d+):([stf])&gt;/g, function (_, n, how) {
     var d = new Date(Date.now() + n * 1000), t = timeOf(d);
-    return '<span class="dc-ts">' + (how === 's' ? d.toLocaleDateString('en-GB') + ' ' : '') + t + '</span>';
+    return '<span class="dc-ts">' + (how === 's' ? d.toLocaleDateString('en-GB') + ' ' : how === 'f' ? date(+n) + ' ' : '') + t + '</span>';
   });
   s = s.replace(/&lt;#(.+?)&gt;/g, '<span class="dc-mention">$1</span>');
   /* <t:N:R> where N is an OFFSET, not an epoch:
@@ -238,7 +238,7 @@ function md(text, ago) {
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
   s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-  s = s.replace(/@([A-Za-z ]+)@/g, function (_, name) {
+  s = s.replace(/@([\w. ]+)@/g, function (_, name) {
     var c = ROLE_COLOURS[name.replace(WORLD + ' ', '')];
     return '<span class="dc-mention' + (c ? ' role" style="--rc:' + c : '') + '">@' + name + '</span>';
   });
@@ -361,14 +361,14 @@ var CREATURES = [
   { n: 'burster spectre',      f: 'Burster_Spectre',      lo: 320, hi: 700 }
 ];
 
-/* Bosses in Config.notableCreatures — these turn a death purple and
-   fire the nemesis poke (TibiaBot.scala:1147-1151). */
+/* Bosses in Config.notableCreatures: these turn a death purple and ping
+   the Rare Boss role. */
 var BOSSES = [
-  { n: 'Ferumbras',             f: 'Ferumbras' },
-  { n: 'Morgaroth',             f: 'Morgaroth' },
-  { n: 'Ghazbaran',             f: 'Ghazbaran' },
-  { n: 'Orshabaal',             f: 'Orshabaal' },
-  { n: 'Zulazza the Corruptor', f: 'Zulazza_the_Corruptor' }
+  { n: 'Zushuka',                 f: 'Zushuka' },
+  { n: 'Furyosa',                 f: 'Furyosa' },
+  { n: 'Arachir the Ancient One', f: 'Arachir_the_Ancient_One' },
+  { n: 'Dracola',                 f: 'Dracola' },
+  { n: 'Omrafir',                 f: 'Omrafir' }
 ];
 
 /* Environmental damage types, keyed exactly as presentation/DeathEffect
@@ -657,6 +657,11 @@ function clock(ago) {
   if (days === 1) return 'Yesterday at ' + time;
   return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() + ' ' + time;
 }
+/* Seconds since the last server save, 10:00 in Berlin. */
+var SINCE_SAVE = (function () {
+  var t = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).split(':');
+  return (t[0] * 60 + +t[1] + 840) % 1440 * 60;
+})();
 /* `client`: a date Discord writes rather than the bot, 03 December 2026. */
 function date(ahead, client) {
   return new Date(Date.now() + ahead * 1000).toLocaleDateString('en-GB', { day: client ? '2-digit' : 'numeric', month: 'long', year: 'numeric' });
@@ -888,7 +893,7 @@ var Demos = {};
 var MY_ROLES = { 'Fullbless': false, 'Rare Boss': true, 'PVP': true };
 
 /* An answer to the reader alone, at the foot of the channel. */
-function privately(ref, text) { return { ago: 0, eph: true, ref: ref, text: text }; }
+function privately(ref, text) { return { ago: 0, eph: true, ref: ref, embeds: [{ color: C.brand, desc: text }] }; }
 
 Demos.deaths = (function () {
   /* 20 is the bot's own default for deaths_min. */
@@ -1117,19 +1122,19 @@ Demos.levels = (function () {
 
 /* ---------------------------------------------------------------------
    #activity — TibiaBot.scala:412, 520, 567, 583, 683
-   Five event types. Every thumbnail is already in this repo, and the
-   colours come from presentation/GuildActivity.activityColor.
+   and presentation/GuildActivity, WorldTransfers.
    ------------------------------------------------------------------ */
 Demos.activity = (function () {
   var st = { kinds: { join: 1, leave: 1, swap: 1, rename: 1, transfer: 1, deleted: 1 } };
   var pool = [], cursor = 0;
+  var TRACKED = ROSTER.filter(function (c) { return c.side !== 'neutral'; });
 
   var EV = 'assets/img/demo/events/';
   var THUMB = {
-    join:     { ally: EV + 'guildjoingreen.png',  enemy: EV + 'guildjoinred.png',  neutral: EV + 'guildjoingrey.png' },
+    join:     { ally: EV + 'guildjoingreen.png',  enemy: EV + 'guildjoinred.png' },
     swap:     { ally: EV + 'guildswapgreen.png',  enemy: EV + 'guildswapred.png',  neutral: EV + 'guildswapgrey.png' },
-    leave:    { ally: EV + 'guildleaveyellow.png', enemy: EV + 'guildleaveyellow.png', neutral: EV + 'guildleaveyellow.png' },
-    rename:   { ally: EV + 'namechange.png',      enemy: EV + 'namechange.png',    neutral: EV + 'namechange.png' },
+    leave:    { ally: EV + 'guildleaveyellow.png', enemy: EV + 'guildleaveyellow.png' },
+    rename:   { ally: EV + 'namechange.png',      enemy: EV + 'namechange.png' },
     transfer: { ally: EV + 'worldtransfergreen.png', enemy: EV + 'worldtransferred.png', neutral: EV + 'worldtransfergrey.png' },
     deleted:  { ally: EV + 'deleted.png', enemy: EV + 'deleted.png' }
   };
@@ -1142,38 +1147,33 @@ Demos.activity = (function () {
 
   function make(i) {
     var r = rng(i * 4099 + 31);
-    var kind = pick(r, ['join', 'join', 'leave', 'swap', 'rename', 'transfer']);
-    var c = charAt(i * STRIDE.activity);
-    /* GuildActivity.deletedText: only a hunted or allied character's deletion
-       is posted, so the slot walks on to the next character who is one. */
-    if (i % 9 === 4) {
-      for (var k = 1; c.side === 'neutral' && k < ROSTER.length; k++) c = charAt(i * STRIDE.activity + k);
-      if (c.side !== 'neutral') kind = 'deleted';
-    }
+    var kind = i % 9 === 4 ? 'deleted' : i % 5 === 2 ? 'transfer' : pick(r, ['join', 'join', 'leave', 'swap', 'rename']);
+    /* Only a transfer is posted for anyone; the rest are of hunted and allied characters. */
+    var c = kind === 'transfer' ? charAt(i * STRIDE.activity) : TRACKED[i * 5 % TRACKED.length];
     var lvl = Math.max(20, c.level + between(r, -4, 4));
 
-    /* GuildActivity.activityColor — hunted red, allied green, else yellow.
-       The OPPOSITE pairing to #deaths, where the colour is the news. */
-    var col = c.side === 'enemy' ? C.red : c.side === 'ally' ? C.green : C.yellow;
-    var label = c.side === 'ally' ? 'allied' : c.side === 'enemy' ? 'hunted' : 'neutral';
-    var g = c.guild || pick(r, GUILDS.neutral);
+    /* Hunted red, allied green: the opposite pairing to #deaths. A leave is
+       yellow, and a swap goes by the guild joined. */
+    var to = kind === 'swap' ? pick(r, ['neutral', 'neutral', c.side]) : c.side;
+    var col = kind === 'leave' ? C.yellow : to === 'enemy' ? C.red : to === 'ally' ? C.green : kind === 'transfer' ? C.brand : C.yellow;
+    var label = c.side === 'ally' ? 'allied' : 'hunted';
+    var g = c.guild;
 
     var lead = vc(c.voc) + ' **' + lvl + '** — **[' + c.name + '](#features)**';
     var desc;
     if (kind === 'join')       desc = lead + ' joined the **' + label + '** guild **[' + g + '](#features)**.';
     else if (kind === 'leave') desc = lead + ' has left the **' + label + '** guild **[' + g + '](#features)**.';
     else if (kind === 'swap')  desc = lead + ' has left the **' + label + '** guild **[' + g +
-                                      '](#features)** and joined the guild **[' + pick(r, GUILDS.neutral) + '](#features)**.';
+                                      '](#features)** and joined the guild **[' +
+                                      pick(r, GUILDS[to].filter(function (x) { return x !== g; })) + '](#features)**.';
     else if (kind === 'rename') {
-      desc = lead + ' changed their **name** to **[' + pick(r, NEW_NAMES) + '](#features)**.';
+      desc = lead + ' changed their name to **[' + pick(r, NEW_NAMES) + '](#features)**.';
     } else if (kind === 'deleted') {
-      desc = lead + ' has been deleted. They were ' + (c.guild
-        ? 'in the **' + label + '** guild **[' + c.guild + '](#features)**.'
-        : 'on the **' + (c.side === 'ally' ? 'allies' : 'hunted') + '** list.');
+      desc = lead + ' has been deleted. They were in the **' + label + '** guild **[' + g + '](#features)**.';
     } else {
       desc = lead + ' transferred in from **' + pick(r, OTHER_WORLDS) + '**.';
     }
-    return { kind: kind, side: c.side, col: col, desc: desc, thumb: THUMB[kind][c.side] };
+    return { kind: kind, side: c.side, col: col, desc: desc, thumb: THUMB[kind][to] };
   }
 
   function fx(i) { if (!pool[i]) pool[i] = make(i); return pool[i]; }
@@ -1330,7 +1330,7 @@ Demos.stats = (function () {
   var st = { panel: false };
 
   var PIC = 'assets/img/demo/stats/';
-  var SIZE = { sides: 320, pvp: 346, kills: 350, specials: 52 };
+  var SIZE = { sides: 320, 'exp-vocations': 174, pvp: 346, 'pvp-hours': 212, 'pvp-vocations': 174, kills: 350, specials: 52 };
   function pic(name) { return { t: 'gallery', src: PIC + name + '.webp', w: 566, h: SIZE[name] }; }
 
   /* StatLines.who — vocation, level, linked name, side icon. */
@@ -1346,7 +1346,8 @@ Demos.stats = (function () {
   var XP_UP = '<:levelup:>', XP_DOWN = '<:lvldown:>';
 
   /* The posting morning, as StatisticsEmbeds.heading dates it. */
-  var day = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '');
+  var AGO = Math.max(60, SINCE_SAVE - 2400);
+  var day = new Date(Date.now() - AGO * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '');
 
   var board = (function () {
     var r = rng(77003);
@@ -1366,7 +1367,7 @@ Demos.stats = (function () {
       xp = Math.round(xp * (0.82 + r() * 0.1));
     }
     var lost = 11000000;
-    for (var j = 0; j < 4; j++) {
+    for (var j = 0; j < 5; j++) {
       losses.push({ c: take(260), xp: lost });
       lost = Math.round(lost * 0.6);
     }
@@ -1382,21 +1383,22 @@ Demos.stats = (function () {
     section('Top Experience Gained', board.gains.map(function (g) { return gainLine(g, XP_UP); })),
     section('Top Experience Lost', board.losses.map(function (g) { return gainLine(g, XP_DOWN); })),
     section('Top Skill Advancement', [two(who(board.skill), '<a:skillshield:> shielding level **121**')]),
-    pic('sides')
+    pic('sides'), pic('exp-vocations')
   ];
 
-  /* blocks: markdown, or a picture */
+  /* blocks: markdown, or a picture. StatisticsCard: a lone heading has no
+     divider before the picture under it. */
   function card(colour, blocks) {
     var items = [];
     blocks.forEach(function (b, i) {
-      if (i) items.push({ t: 'sep' });
+      if (i > 1 || i && typeof b === 'string') items.push({ t: 'sep' });
       items.push(typeof b === 'string' ? { t: 'text', md: b } : b);
     });
     return { t: 'card', accent: colour, items: items };
   }
 
   function panel() {
-    var c = card(C.green, ['## 📊 [Top Experience · Today](#features)\n-# Experience gained as of ' + date(-86400) + '.'].concat(DAY));
+    var c = card(C.green, ['## 📊 [Top Experience · Today](#features)\n-# Experience gained as of <t:-' + AGO + ':f>.'].concat(DAY));
     c.items.push({ t: 'sep' },
       { t: 'select', emoji: 'levelup', label: 'Exp' },
       { t: 'select', emoji: 'news', label: 'Today' },
@@ -1414,12 +1416,12 @@ Demos.stats = (function () {
       section('Most Exp Lost', [two(who(board.repeat), XP_DOWN + ' **38,412,880**')]),
       section('Top Enemy Killed', [who(board.topKill), '-# [view](#features)']),
       section('Top Ally Killed', [who(board.allyKill), '-# [view](#features)']),
-      pic('pvp')
+      pic('pvp'), pic('pvp-hours'), pic('pvp-vocations')
     ]);
 
     var kills = card(C.yellow, ['## <:creature:> Kill Statistics', pic('kills'), pic('specials')]);
 
-    var msgs = [{ ago: 7400, fresh: true, v2: [world, pvp, kills, { t: 'row', buttons: [{ emoji: 'bar_chart', act: 'more', name: 'More statistics' }] }] }];
+    var msgs = [{ ago: AGO, fresh: true, v2: [world, pvp, kills, { t: 'row', buttons: [{ emoji: 'bar_chart', act: 'more', name: 'More statistics' }] }] }];
     if (st.panel) msgs.push({ ago: 0, eph: true, ref: { post: day }, v2: panel() });
     return msgs;
   }
@@ -1445,21 +1447,33 @@ Demos.stats = (function () {
    ------------------------------------------------------------------ */
 Demos.notify = (function () {
   /* reply: what the last button pressed answered with */
-  var st = { reply: null, stamps: {}, masslog: 0, bounties: [] };
+  var st = { reply: null, stamps: {}, said: null, undo: null, masslog: 0, muted: 0, lead: '', bounties: [] };
 
   /* NotifyEmbeds, NotifyButtons and NotifyModals: the two rows that open a form. */
-  function masslogForm() {
-    return { form: { title: 'Mass log alerts', act: 'masslog-set', fields: [
+  function masslogForm(act) {
+    return { form: { title: 'Mass log alerts', act: act, fields: [
       { label: 'How many enemies need to log in?', help: "I'll DM you if this many enemies log in within 15 minutes.", value: st.masslog || 8, max: 3 }] } };
   }
   function masslogPanel() {
     var off = !st.masslog, n = st.masslog || st.was;
     return { ago: 0, eph: true, ref: { post: WORLD }, embeds: [{ color: '#2f3136',
-      desc: "<:yes:> You're on the mass log alert list.\n\n<:masslog:> I'll DM you when **" + n + '** or more enemies log in on **' + WORLD + '** within **15** minutes.',
+      desc: '<:yes:> ' + st.lead + "\n\n<:masslog:> I'll DM you when **" + n + '** or more enemies log in on **' + WORLD + '** within **15** minutes.',
       foot: 'Notifications are on' }],
       buttons: off ? [{ style: 'success', label: 'Turn back on', act: 'masslog-again' }]
-        : [{ style: 'danger', label: 'Remove', act: 'masslog-drop' }, { emoji: 'bell', label: 'Mute' },
+        : [{ style: 'danger', label: 'Remove', act: 'masslog-drop' }, st.muted > Date.now() ? { emoji: 'no_bell', label: 'Muted', act: 'masslog-mute' } : { emoji: 'bell', label: 'Mute', act: 'masslog-mute' },
            { style: 'primary', label: 'Alert at ' + n, act: 'masslog-at' }] };
+  }
+  /* domain/MuteScale */
+  var MUTES = [[15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [720, '12 hours'], [1440, '24 hours']];
+  function muteForm() {
+    return { form: { title: 'Quiet these alerts', act: 'masslog-muted', fields: [
+      { label: 'Mute for', help: "You'll start hearing from me again after this.", placeholder: 'How long?',
+        options: st.muted > Date.now() ? MUTES.concat([[0, 'Unmute now']]) : MUTES }] } };
+  }
+  function removeForm() {
+    return { form: { title: 'Stop watching', act: 'bounty-cut', fields: [
+      { label: 'Which bounties?', help: "Pick as many as you like — they'll stop alerting you on " + WORLD + '.', many: true,
+        options: st.bounties.map(function (b) { return [b.name, b.name, b.mins + 'm cooldown']; }) }] } };
   }
   function bountyForm() {
     return { form: { title: 'Track a bounty', act: 'bounty-set', fields: [
@@ -1499,9 +1513,9 @@ Demos.notify = (function () {
   ];
 
   var ITEMS = [
-    { id: 'satchel', emoji: 'satchel', name: "Galthen's Satchel", days: 30, done: 'Collected',
+    { id: 'satchel', emoji: 'satchel', pic: 'Galthens_Satchel', name: "Galthen's Satchel", days: 30, done: 'Collected',
       invite: "Let me know when you collect it and I'll message you when the cooldown expires." },
-    { id: 'dragonhead', emoji: 'jadedragonhead', name: 'Jade Dragon Head', days: 14, done: 'Used',
+    { id: 'dragonhead', emoji: 'jadedragonhead', pic: 'Jade_Dragon_Head', name: 'Jade Dragon Head', days: 14, done: 'Used',
       invite: "Let me know when you use it and I'll message you when you can use it again." }
   ];
 
@@ -1517,26 +1531,57 @@ Demos.notify = (function () {
     return out;
   }
 
+  /* CooldownEmbeds.whenChoices */
+  var WHEN = [[0, 'Just now'], [1, 'Yesterday'], [2, '2 days ago'], [3, '3 days ago'], [4, '4 days ago'], [5, '5 days ago'],
+              [6, '6 days ago'], [7, '1 week ago'], [14, '2 weeks ago'], [21, '3 weeks ago']];
+  /* When each was collected, by character; your own is under ''. */
+  function stamps(it) { return st.stamps[it.id] || (st.stamps[it.id] = {}); }
+
+  /* ButtonHandler.markForm */
+  function markForm(it) {
+    var running = !!stamps(it)[''];
+    return { form: { title: it.done + ' ' + (running ? 'for a character' : it.name), act: 'cd-set:' + it.id, fields: [
+      { label: 'Character', help: running ? 'Yours is counting down, so this one is for a character.' : 'Leave it empty for yourself.',
+        placeholder: running ? 'Character name' : 'Optional', max: 30, optional: !running },
+      { label: 'When', options: WHEN.filter(function (w) { return w[0] < it.days; }) }] } };
+  }
+  function mark(it, name, days) {
+    var held = stamps(it), when = WHEN.filter(function (w) { return w[0] === days; })[0][1];
+    var old = Object.keys(held).filter(function (k) { return k.toLowerCase() === name.toLowerCase(); })[0];
+    st.undo = { name: name, at: held[old] };
+    delete held[old];
+    held[name] = Date.now() - days * 86400000;
+    st.said = '<:yes:> ' + it.done + (days ? ' ' + when.toLowerCase() : '') + ' for ' + (name ? '**' + name + '**' : 'you') +
+              ': ready again <t:' + (it.days - days) * 86400 + ':R>.';
+  }
+
   /* CooldownEmbeds.panel for one item, as the reply to its tracker button. */
   function cooldown(it) {
-    var at = st.stamps[it.id], left = it.days * 86400 - Math.round((Date.now() - at) / 1000);
-    return [{ t: 'card', items: [
-      { t: 'sec', thumb: EMOJI_DIR + CUSTOM[it.emoji] + '.png',
-        md: '### <:' + it.emoji + ':> [' + it.name + '](#features)\n' +
-            (at ? 'Ready <t:' + left + ':R>, <t:' + left + ':D>' : 'Not tracked') + '\n-# ' + it.days + '-day cooldown' },
-      { t: 'sep' },
-      { t: 'row', buttons: [{ style: 'success', emoji: it.emoji, label: it.done, act: 'cd-mark:' + it.id }] }
-    ] }];
+    var held = stamps(it);
+    function left(name) { return it.days * 86400 - Math.round((Date.now() - held[name]) / 1000); }
+    var others = Object.keys(held).filter(Boolean).sort(function (x, y) { return left(x) - left(y); });
+    var items = !st.said ? [] : [
+      st.undo ? { t: 'sec', md: st.said, button: { label: 'Undo', act: 'cd-undo:' + it.id } } : { t: 'text', md: st.said },
+      { t: 'sep' }
+    ];
+    items.push({ t: 'sec', thumb: creatureImg(it.pic),
+      md: '### <:' + it.emoji + ':> [' + it.name + '](#features)\n' +
+          (held[''] ? 'Ready <t:' + left('') + ':R>, <t:' + left('') + ':D>' : 'Not tracked') + '\n-# ' + it.days + '-day cooldown' });
+    if (others.length) {
+      items.push({ t: 'sep' }, { t: 'text', md: others.map(function (n) { return '• **' + n + '** — ready <t:' + left(n) + ':R>'; }).join('\n') });
+    }
+    items.push({ t: 'sep' }, { t: 'row', buttons: [{ style: 'success', emoji: it.emoji, label: it.done, act: 'cd-mark:' + it.id }] });
+    return [{ t: 'card', items: items }];
   }
 
   /* AlertsPanel.home, for somebody who has picked some. */
   function alerts() {
     var rows = [
       ['🐲 **Bosses**', '🔔 **Zushuka**, **Ocyakao**, **Furyosa**'],
-      ['<a:echowarden:> **Echo Wardens**', '🔔 41 of 752 creatures'],
+      ['<a:echowarden:> **Echo Wardens**', '🔔 41 of 752 creatures · every world'],
       ['<:archfoe:> **Boosted Boss**', '🔔 Every boosted boss'],
       ['<:levelup:> **Boosted Creature**', ':no_bell: None'],
-      ['📢 **Raids**', '🔔 12 of 130 raids'],
+      ['📢 **Raids**', '🔔 12 of 128 raids'],
       ['🔭 **Events**', '🔔 Every event'],
       ['<:raid:> **Mini World Changes**', '🔔 **Fury Gates**']
     ];
@@ -1544,26 +1589,44 @@ Demos.notify = (function () {
     rows.forEach(function (r) {
       items.push({ t: 'sep' }, { t: 'sec', md: r[0] + '\n-# ' + r[1], button: { emoji: 'gear', name: 'Edit' } });
     });
-    items.push({ t: 'row', buttons: [{ emoji: 'raid', label: '2 Active Today' }] });
+    items.push({ t: 'row', buttons: [{ emoji: 'raid', label: '3 Active Today', act: 'today' }] });
     return [{ t: 'card', items: items }];
+  }
+
+  /* AlertsPages.today: the ones you asked for, then the rest by name. */
+  function today() {
+    function change(name, pic, text) { return { t: 'sec', thumb: creatureImg(pic), md: '**[' + name + '](#features)**' + text }; }
+    return [{ t: 'card', items: [
+      { t: 'text', md: '### <:raid:> Mini World Changes on <:ybe:> ' + WORLD + '\n-# Active until server save, <t:' + (86400 - SINCE_SAVE) +
+                       ':R>. 🔔 is one you get a DM for.' },
+      { t: 'sep' },
+      change('Fury Gates', 'Furyosa', ' 🔔\n-# A gate to the Fury Dungeon opens in one of the cities, with Furyosa at its end.'),
+      change('Oriental Trader', 'Yasir', '\n-# Yasir sails into one of three ports for the day and buys creature products no other trader takes.'),
+      change('Thawing', 'Winterblossom', '\n-# The glacier north of Svargrond starts to thaw, and ice flowers can be harvested.'),
+      { t: 'row', buttons: [{ emoji: 'gear', name: 'Edit' }, { label: '⤶ Back', act: 'alerts' }] }
+    ] }];
   }
 
   /* BoostedKillsCard: the 📈 beside the alerts button. */
   function boosted() {
-    var now = new Date(), month = now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    var month = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
     function pic(name, h) { return { t: 'gallery', src: 'assets/img/demo/stats/' + name + '.webp', w: 566, h: h }; }
     function label(t) { return { t: 'text', md: '-# **' + t.toUpperCase() + '**' }; }
     return [{ t: 'card', accent: C.yellow, items: [
       { t: 'text', md: '### <:ybe:> [' + WORLD + '](#features)' },
-      { t: 'text', md: '## <:levelup:> Boosted\n-# Kills on **' + WORLD + '** as of ' + date(0) + ", 10:00. Today's come in tomorrow." },
+      { t: 'text', md: '## <:levelup:> Boosted\n-# Kills on **' + WORLD + '** as of <t:-' + SINCE_SAVE + ":f>. Today's come in tomorrow." },
       { t: 'sep' }, label('Today'), pic('boosted-today', 92),
       { t: 'sep' }, label('Boss kills'), pic('boosted-week', 161),
       { t: 'sep' }, label('December 2026'), pic('boosted-month', 327),
-      { t: 'row', buttons: [{ label: '←' }, { label: 'December 2026', disabled: true }, { label: '→', disabled: true }] }
+      { t: 'row', buttons: [{ label: '←' }, { label: 'December 2026', disabled: true }, { label: '→', disabled: month === 'December 2026' }] }
     ] }];
   }
 
+  /* ServerSaveSchedule.rashidLocation, whose day turns over at server save. */
+  var RASHID = { Monday: 'Svargrond', Tuesday: 'Liberty Bay', Wednesday: 'Port Hope', Thursday: 'Ankrahmun', Friday: 'Darashia', Saturday: 'Edron', Sunday: 'Carlin' };
+  /* BotApp.serverSaveLayout */
   function serverSave() {
+    var weekday = new Date(Date.now() - SINCE_SAVE * 1000).toLocaleDateString('en-GB', { timeZone: 'Europe/Berlin', weekday: 'long' });
     function block(label, mark, name, thumb) {
       return { t: 'sec', thumb: thumb, md: '-# ' + smallCaps(label) + '\n### <:indent:>' + mark + ' ' + name };
     }
@@ -1571,17 +1634,11 @@ Demos.notify = (function () {
     [
       block('Boosted boss', '<:archfoe:>', '**[The Sandking](#features)**', creatureImg('The_Sandking')),
       block('Boosted creature', '<:levelup:>', '**[Death Blob](#features)**', creatureImg('Death_Blob')),
-      block('Rashid can be found in', '<:gold:>', '**[Carlin](#features)**', creatureImg('Rashid')),
+      block('Rashid can be found in', '<:gold:>', '**[' + RASHID[weekday] + '](#features)**', creatureImg('Rashid')),
       block('Yasir can be found in', '<:gold:>', '**[Liberty Bay](#features)**', creatureImg('Yasir')),
       block('Dream Courts boss in ' + WORLD, '<a:dreamscar:>', '**[Izcandar the Banished](#features)**', creatureImg('Izcandar_the_Banished')),
       block('Drome cycle ends', '<:drome:>', '<t:190000:R>', creatureImg('Phant'))
     ].forEach(function (b, i) { if (i) items.push({ t: 'sep' }); items.push(b); });
-    /* ObserverEmbeds.serverSaveMwcEmbed */
-    items.push({ t: 'sep' },
-      { t: 'text', md: '### 🌐 Mini World Changes\n-# Active on **' + WORLD + '** until the next server save.' },
-      { t: 'sep' },
-      { t: 'text', md: '### <:raid:> **[Fury Gates](#features)**\n-# A fiery fury gate has opened near Carlin.\n' +
-                       '### <:raid:> **[Thawing](#features)**\n-# The ice near the Barbarian Camps is melting.' });
     return items;
   }
 
@@ -1603,14 +1660,13 @@ Demos.notify = (function () {
             return { t: 'sec', md: '@' + WORLD + ' ' + r.role + '@\n-# ' + r.line,
                      button: { style: r.style, emoji: r.emoji, act: 'role:' + r.id, name: r.role } };
           })) }] },
-        { ago: 6 * 3600, fresh: true, edited: true, v2: [
+        { ago: Math.max(60, SINCE_SAVE), fresh: true, edited: true, v2: [
             { t: 'card', items: serverSave() },
             { t: 'row', buttons: [{ style: 'primary', emoji: 'raid', act: 'alerts', name: 'Alerts' },
                                   { style: 'primary', glyph: '📈', act: 'boosted', name: 'Boosted kills' }] }
           ] }
       ];
-      if (st.reply) msgs.push(st.reply());
-      return msgs;
+      return st.reply ? msgs.concat(st.reply()) : msgs;
     },
     tick: null,
     act: function (a, said) {
@@ -1626,17 +1682,37 @@ Demos.notify = (function () {
       }
       var daily = smallCaps('Boosted boss') + ' · The Sandking';
       if (a === 'dismiss') { st.reply = null; return true; }
-      if (parts[0] === 'cd-open') return answer("Galthen's Satchel", function () { return cooldown(item(parts[1])); });
-      if (parts[0] === 'cd-mark') { st.stamps[parts[1]] = Date.now(); return true; }
+      if (parts[0] === 'cd-open') {
+        st.said = st.undo = null;
+        return answer("Galthen's Satchel", function () { return cooldown(item(parts[1])); });
+      }
+      if (parts[0] === 'cd-mark') return markForm(item(parts[1]));
+      if (parts[0] === 'cd-set') { mark(item(parts[1]), said[0].trim(), +said[1]); return true; }
+      if (parts[0] === 'cd-undo') {
+        var held = stamps(item(parts[1]));
+        if (st.undo.at) held[st.undo.name] = st.undo.at; else delete held[st.undo.name];
+        st.undo = null;
+        st.said = '<:yes:> Undone.';
+        return true;
+      }
       if (parts[0] === 'alerts') return answer(daily, alerts);
+      if (parts[0] === 'today') return answer(daily, today);
       if (parts[0] === 'boosted') return answer(daily, boosted);
-      if (a === 'masslog-at') return masslogForm();
-      if (a === 'masslog-set') {
+      if (a === 'masslog-at') return masslogForm('masslog-adjust');
+      if (a === 'masslog-set' || a === 'masslog-adjust') {
         if ((wrong = bounded(said[0], 5, 100, 'threshold'))) return say('<:no:> ' + wrong);
         st.masslog = +said[0];
+        st.lead = a === 'masslog-set' ? "You're on the mass log alert list." : 'Updated.';
         return show(masslogPanel());
       }
-      if (a === 'masslog-drop') { st.was = st.masslog; st.masslog = 0; return show(masslogPanel()); }
+      if (a === 'masslog-mute') return muteForm();
+      if (a === 'masslog-muted') {
+        var mins = +said[0], length = MUTES.filter(function (m) { return m[0] === mins; })[0];
+        st.muted = Date.now() + mins * 60000;
+        return show([masslogPanel(), privately({ post: 'Click to see attachment' }, length
+          ? '<:yes:> Muted for **' + length[1] + '**, until <t:' + mins * 60 + ':t>.' : "<:yes:> Unmuted — you'll hear from me again.")]);
+      }
+      if (a === 'masslog-drop') { st.was = st.masslog; st.masslog = st.muted = 0; return show(masslogPanel()); }
       if (a === 'masslog-again') { st.masslog = st.was; return show(masslogPanel()); }
       if (a === 'bounty-add') return bountyForm();
       if (a === 'bounty-set') {
@@ -1646,15 +1722,16 @@ Demos.notify = (function () {
         st.bounties = st.bounties.filter(function (b) { return b.name.toLowerCase() !== who.toLowerCase(); }).concat({ name: who, mins: +said[1] });
         return show(bountyPanel("<:yes:> I'll DM you when **" + who + '** logs in.'));
       }
-      if (a === 'bounty-drop') {
-        var gone = st.bounties.map(function (b) { return '**' + b.name + '**'; }), last = gone.pop();
-        st.bounties = [];
+      if (a === 'bounty-drop') return removeForm();
+      if (a === 'bounty-cut') {
+        var gone = said[0].map(function (n) { return '**' + n + '**'; }), last = gone.pop();
+        st.bounties = st.bounties.filter(function (b) { return said[0].indexOf(b.name) < 0; });
         return show(bountyPanel('<:yes:> No longer watching ' + (gone.length ? gone.join(', ') + ' and ' : '') + last + '.'));
       }
       if (parts[0] !== 'role') return false;
       var r = ROLES.filter(function (x) { return x.id === parts[1]; })[0];
       if (!r) return false;
-      if (r.id === 'masslog') return masslogForm();
+      if (r.id === 'masslog') return masslogForm('masslog-set');
       if (r.id === 'bounty') {
         return show(bountyPanel(st.bounties.length ? "<:bounty:> Here's who you're watching on **" + WORLD + '**.'
           : '<:bounty:> Press **Add** to start watching someone on **' + WORLD + '**.'));
@@ -1683,55 +1760,38 @@ Demos.notify = (function () {
 Demos.log = (function () {
   var st = { step: 0 };
 
-  /* Cast drawn from the shared roster, so the people in this story carry
-     the same vocation and side they carry in every other channel. */
-  function firstOf(side, n, skip) {
-    return ROSTER.filter(function (c) { return c.side === side && c !== skip; }).slice(0, n);
+  var VICTIM = ALLIES[0], EARLIER_VICTIM = ALLIES[1];
+  /* Nobody the bot had listed yet, so outside ROSTER, whose enemies all are. */
+  var KILLERS = [
+    { name: 'Corvin Ashlock', voc: 'knight', level: 412 },
+    { name: 'Hollow Edric', voc: 'sorcerer', level: 365 },
+    { name: 'Rasmus Thornfield', voc: 'druid', level: 388 }
+  ];
+  var EARLIER_KILLER = { name: 'Dusk Marauder', voc: 'paladin', level: 274 };
+  var OPERATOR = MEMBERS[1];
+
+  /* Names.user */
+  function user(name) { return '**`' + name + '`**'; }
+  function detected(k, victim) {
+    return { color: C.yellow, title: ':robot: enemy automatically detected:', plain: true, thumb: creatureImg('Dark_Mage_Statue'),
+      desc: user('Violent Bot') + ' added the player\n' + vc(k.voc) + ' **' + k.level + '** — **[' + k.name + '](#features)**\n' +
+            'to the hunted list for **' + WORLD + '**\n*(they killed the allied player **[' + victim.name + '](#features)**)*.' };
   }
-  var VICTIM = firstOf('ally', 1)[0];
-  var KILLERS = firstOf('enemy', 3);
-  var EARLIER_VICTIM = firstOf('ally', 2)[1];
-  var EARLIER_KILLER = firstOf('enemy', 4)[3];
-  var OPERATOR = 'Violent Beams';
+  function command(thumb, desc) {
+    return { color: C.brand, title: ':gear: a command was run:', plain: true, thumb: creatureImg(thumb), desc: user(OPERATOR) + ' ' + desc };
+  }
 
   var HISTORY = [
-    { ago: 30000, title: ':gear: a command was run:',
-      desc: '@' + OPERATOR + '@ added the guild' + '\n' + '**[' + KILLERS[0].guild + '](#features)**' + '\n' +
-            'to the hunted list for **' + WORLD + '**.',
-      col: C.brand },
-    { ago: 24000, title: ':gear: a command was run:',
-      desc: '@' + OPERATOR + '@ set the minimum level for the **deaths** channel to **20** for **' + WORLD + '**.',
-      col: C.brand },
-    { ago: 17000, title: ':robot: enemy automatically detected:',
-      desc: '@Violent Bot@ added the player' + '\n' + vc(EARLIER_KILLER.voc) + ' **' + EARLIER_KILLER.level +
-            '** — **[' + EARLIER_KILLER.name + '](#features)**' + '\n' +
-            'to the hunted list for **' + WORLD + '**.' + '\n' +
-            '*(they killed the allied player **[' + EARLIER_VICTIM.name + '](#features)**)*.',
-      col: C.yellow }
+    { ago: 30000, embed: command('Stone_Coffin', 'added 1 to the hunted list:\n**[' + GUILDS.enemy[0] + '](#features)**.') },
+    { ago: 24000, embed: command('Royal_Fanfare', 'changed the minimum level for the **deaths channel**\nto `20` for the world **' + WORLD + '**.') },
+    { ago: 17000, embed: detected(EARLIER_KILLER, EARLIER_VICTIM) }
   ];
 
   return {
     ch: 'log',
     build: function () {
-      var msgs = HISTORY.map(function (h) {
-        return { ago: h.ago, embeds: [{ color: h.col, title: h.title, plain: true, desc: h.desc,
-                                        thumb: creatureImg('Dark_Mage_Statue') }] };
-      });
-
-      if (st.step >= 1) {
-        KILLERS.forEach(function (k, i) {
-          msgs.push({
-            ago: 20 - i * 4,
-            embeds: [{
-              color: C.yellow, title: ':robot: enemy automatically detected:', plain: true,
-              desc: '@Violent Bot@ added the player\n' + vc(k.voc) + ' **' + k.level + '** — **[' + k.name + '](#features)**\n' +
-                    'to the hunted list for **' + WORLD + '**.\n*(they killed the allied player **[' +
-                    VICTIM.name + '](#features)**)*.',
-              thumb: creatureImg('Dark_Mage_Statue')
-            }]
-          });
-        });
-      }
+      var msgs = HISTORY.map(function (h) { return { ago: h.ago, embeds: [h.embed] }; });
+      if (st.step >= 1) KILLERS.forEach(function (k, i) { msgs.push({ ago: 20 - i * 4, embeds: [detected(k, VICTIM)] }); });
       return msgs;
     },
     tick: null,
@@ -1771,7 +1831,7 @@ Demos.spawns = (function () {
   ];
 
   /* RespawnEmbeds.personLabel: the character they claimed with, then them. */
-  function person(m) { return '**' + CHARS_OF[m] + '** (' + m + ')'; }
+  function person(m) { return '**' + CHARS_OF[m] + '** (**@' + m + '@**)'; }
 
   function label(text) { return '-# **' + text.toUpperCase() + '**'; }
   function duration(mins) {
@@ -1804,7 +1864,7 @@ Demos.spawns = (function () {
         parts.push({ t: 'sep' }, { t: 'text', md: label('👥 Queue ' + c.queue + ' of 3') + '\n' + queued.join('\n') });
       }
     } else {
-      parts = [{ t: 'sec', md: '### 🟢 Free', button: { style: 'success', label: 'Claim', emoji: 'daily', act: 'claim:' + s.code } }];
+      parts = [{ t: 'sec', md: '### <:yes:> Free', button: { style: 'success', label: 'Claim', emoji: 'daily', act: 'claim:' + s.code } }];
     }
     var booked = row.state === 'booked' || row.state === 'confirmed' ? [[row.start, row.mins, row.who]]
       : (row.next || []).map(function (start) { return [start, 120, 'you']; });
@@ -1833,7 +1893,7 @@ Demos.spawns = (function () {
     var s = SPAWNS.filter(function (x) { return x.code === st.open; })[0];
     if (!s) return '';
     var msgs = [{ ago: 40 * 86400, edited: true, v2: claimCard(s) }];
-    if (st.reply) msgs.push(privately({ post: s.code + ' — ' + s.name }, st.reply));
+    if (st.reply) msgs.push({ ago: 0, eph: true, ref: { post: s.code + ' — ' + s.name }, v2: [{ t: 'card', items: [{ t: 'text', md: st.reply }] }] });
     return panelHTML(title(s), [tagOf(s)], msgs);
   }
 
@@ -1920,7 +1980,7 @@ Demos.raids = (function () {
       { t: 'sep' },
       { t: 'text', md: label('Broadcasts') + '\n' +
           hhmm(ago) + ' **The mating season of the giant spiders is at hand. Leave the plains of havoc as fast as you can.**\n' +
-          hhmm(ago - 180) + ' **Giant spiders have gathered on the plains of havoc for their mating season. Beware!**' }
+          hhmm(ago - 540) + ' **Giant spiders have gathered on the plains of havoc for their mating season. Beware!**' }
     ] }] };
   }
 
@@ -1928,16 +1988,16 @@ Demos.raids = (function () {
   function live() {
     var items;
     if (st.stage === 0) {
-      items = [{ t: 'text', md: label('Imminent raid') + '\n### <:raid:> Vandura Area\n-# **Subarea reveals:** <t:2580:R>' }];
+      items = [{ t: 'text', md: label('Imminent raid') + '\n### <:raid:> Vandura\n-# **Subarea reveals:** <t:2580:R>' }];
     } else if (st.stage === 1) {
-      items = [{ t: 'text', md: label('Subarea revealed') + '\n### <:raid:> Kharos Subarea\n-# **Raid starts:** <t:840:R>' }];
+      items = [{ t: 'text', md: label('Subarea revealed') + '\n### <:raid:> Kharos\n-# **Raid starts:** <t:840:R>' }];
     } else {
       items = [
         { t: 'sec', thumb: creatureImg('Ferumbras'),
           md: label('Raid started') + '\n### <:raid:> [Ferumbras in the Citadel](#features)\n' +
               '-# **🗺️ Kharos**\n-# **Raid started:** <t:-8:R>' },
         { t: 'sep' },
-        { t: 'text', md: label('Creatures') + '\n' + bullet('Ferumbras', '<t:1080:R>') },
+        { t: 'text', md: label('Creatures') + '\n' + bullet('Ferumbras', '<t:1192:R>') },
         { t: 'sep' },
         { t: 'text', md: label('Broadcasts') + '\n' + hhmm(8) +
             " **The seals on Ferumbras' old citadel are glowing. Prepare for HIS return, mortals.**" }
@@ -2019,13 +2079,8 @@ Demos.bosses = (function () {
   var CATS = LIST.map(function (b) { return b.cat; }).filter(function (c, i, all) { return all.indexOf(c) === i; });
   var DASH = { style: 'link', emoji: 'violentbot', href: '#dashboard', name: 'Dashboard' };
 
-  /* Minutes since the last server save, 10:00 CET: when the bot last moved
-     every due boss up the forum. */
-  var saveAgo = (function () {
-    var d = new Date();
-    var m = d.getUTCHours() * 60 + d.getUTCMinutes() - 8 * 60;
-    return m < 0 ? m + 1440 : m;
-  })();
+  /* The bot moves every due boss up the forum at server save. */
+  var saveAgo = SINCE_SAVE / 60;
 
   function foundOf(b) { return st.found[b.n] || b.found || null; }
   function bandOf(b) { return foundOf(b) ? 'found' : b.band; }
@@ -2127,7 +2182,7 @@ Demos.bosses = (function () {
 
   var BACK_BTN = { label: '⤶ Back', act: 'dismiss' };
   function thanks(what) {
-    return function (b) { return { text: '<:yes:> Thanks — **' + b.n + '** marked ' + what + ' at ' + clock(0) + '. The card is updated.' }; };
+    return function (b) { return { text: '<:yes:> Thanks — **' + b.n + '** marked ' + what + ' at <t:0:t>. The card is updated.' }; };
   }
   /* BossForumButtons.routeReply */
   function route(b) {
@@ -2493,24 +2548,42 @@ var Shell = (function () {
     sub.style.top = main.offsetTop + row.offsetTop - 9 + 'px';
   }
 
+  /* x: label, help, optional, and max for text, options as [value, label, description], many to pick several */
+  function field(x) {
+    var need = ' data-field' + (x.optional ? '' : ' data-need');
+    var head = esc(x.label) + (x.optional ? '' : '<b>*</b>') + '<small>' + esc(x.help || '') + '</small>';
+    if (x.many) {
+      return '<div class="f" role="group" aria-label="' + esc(x.label) + '">' + head + '<div class="opts"' + need + '>' + x.options.map(function (o) {
+        return '<label><span>' + esc(o[1]) + '<i>' + esc(o[2]) + '</i></span><input type="checkbox" value="' + esc(o[0]) + '"></label>';
+      }).join('') + '</div></div>';
+    }
+    return '<label class="f">' + head + (x.options
+      ? '<span class="pick"><select' + need + '>' + (x.placeholder ? '<option value="" disabled selected>' + x.placeholder + '</option>' : '') +
+        x.options.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select>' + ic('chevron-down') + '</span>'
+      : '<input type="text"' + need + ' maxlength="' + x.max + '" value="' + (x.value || '') + '" placeholder="' + (x.placeholder || '') + '">') + '</label>';
+  }
   function form(f) {
     close();
     el.over.innerHTML = '<div class="dc-modal"><div class="dc-form" role="dialog" aria-label="' + esc(f.title) + '">' +
       '<header><img src="' + AVATAR + '" alt="">' + esc(f.title) + '<button type="button" data-close aria-label="Close">' + ic('x') + '</button></header>' +
-      '<div class="b">' + (f.fields ? f.fields.map(function (x) {
-        return '<label>' + esc(x.label) + '<b>*</b><small>' + esc(x.help) + '</small><input type="text" data-field maxlength="' + x.max + '" value="' + (x.value || '') +
-               '" placeholder="' + (x.placeholder || '') + '"></label>';
-      }).join('') + '</div>' : '<label>Screenshot<small>A picture from your computer.</small><span class="drop">' + ic('upload') + 'Drop a file here or browse</span></label>' +
-      "<label>Or a clip's link<small>On Medal, Twitch, Kick or YouTube.</small><input type=\"text\" placeholder=\"https://…\"></label>" +
-      '<div class="sub">🎬 A Discord clip: share it to my DMs in the next 5 minutes.</div></div>') +
+      '<div class="b">' + (f.fields ? f.fields.map(field).join('')
+        : '<label class="f">Screenshot<small>A picture from your computer.</small><span class="drop">' + ic('upload') + 'Drop a file here or browse</span></label>' +
+          "<label class=\"f\">Or a clip's link<small>On Medal, Twitch, Kick or YouTube.</small><input type=\"text\" placeholder=\"https://…\"></label>" +
+          '<div class="sub">🎬 A Discord clip: share it to my DMs in the next 5 minutes.</div>') + '</div>' +
       '<footer><button type="button" class="dc-btn secondary" data-close>Cancel</button>' +
       '<button type="button" class="dc-btn primary" data-act="' + f.act + '">Submit</button></footer></div></div>';
-    var first = el.over.querySelector('[data-field]');
+    var first = el.over.querySelector('input[data-field], select[data-field], [data-field] input');
     if (first) first.focus({ preventScroll: true });
   }
 
   function act(a) {
-    var said = [].map.call(el.over.querySelectorAll('[data-field]'), function (x) { return x.value; });
+    var fields = [].slice.call(el.over.querySelectorAll('[data-field]'));
+    var said = fields.map(function (x) {
+      return x.matches('.opts') ? [].map.call(x.querySelectorAll(':checked'), function (c) { return c.value; }) : x.value;
+    });
+    /* Discord won't send a form with something it needs left empty. */
+    var empty = fields.filter(function (x, i) { return x.hasAttribute('data-need') && !said[i].length; })[0];
+    if (empty) { (empty.querySelector('input') || empty).focus(); return true; }
     var d = demoFor(active), done = d.act && d.act(a, said);
     if (!done) return false;
     close();
@@ -2610,7 +2683,7 @@ var Shell = (function () {
         if (b) act(b.dataset.act);
       });
       el.over.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' && ev.target.matches('[data-field]')) el.over.querySelector('footer [data-act]').click();
+        if (ev.key === 'Enter' && ev.target.matches('input[data-field]')) el.over.querySelector('footer [data-act]').click();
       });
       el.over.addEventListener('mouseover', function (ev) { if (ev.target.closest('[data-apps]')) submenu(); });
       el.over.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });

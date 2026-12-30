@@ -20,7 +20,7 @@ assets/
   fonts/                Overpass for the client and Noto Sans for its small capitals, IBM Plex for the dashboard, Latin only (SIL OFL)
   img/                  avatar, favicon, the Tibia mark
     demo/               fixtures for the demos only
-      creatures/        creature and boss sprites
+      creatures/        creature, boss and item sprites
       bosses/           the Alerts page's element, protection and stat icons
       bossforum/        the boss forum's map, route and info pictures, as the bot draws them
       spawns/           each demo spawn's map as the bot posts it in Discord, breaking up at its edges, by respawn code

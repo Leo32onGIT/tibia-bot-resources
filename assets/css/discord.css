@@ -435,13 +435,24 @@
 .dc-form header img { width: 32px; height: 32px; border-radius: 50%; }
 .dc-form header button { margin-left: auto; padding: 0; border: 0; background: none; color: var(--dc-inter); font-size: 20px; cursor: pointer; }
 .dc-form .b { display: grid; gap: 20px; padding: 12px 24px 24px; }
-.dc-form label { display: block; color: var(--dc-strong); font-weight: var(--w5); }
-.dc-form label b { margin-left: 4px; color: #f57976; }
-.dc-form label small { display: block; margin: 2px 0 8px; color: var(--dc-muted); font-size: 14px; font-weight: var(--w4); }
+.dc-form .f { display: block; color: var(--dc-strong); font-weight: var(--w5); }
+.dc-form .f b { margin-left: 4px; color: #f57976; }
+.dc-form .f small { display: block; margin: 2px 0 8px; color: var(--dc-muted); font-size: 14px; font-weight: var(--w4); }
 .dc-form .drop { display: grid; justify-items: center; gap: 4px; padding: 18px; border: 1px dashed var(--dc-line-hi); border-radius: 8px; background: rgba(0, 0, 0, 0.12); color: var(--dc-muted); font-size: 14px; font-weight: var(--w4); }
 .dc-form .drop .ic { font-size: 24px; }
-.dc-form input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--dc-line-hi); border-radius: 8px; background: rgba(0, 0, 0, 0.12); color: var(--dc-text); font: inherit; font-weight: var(--w4); }
+.dc-form .f > input, .dc-form select { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--dc-line-hi); border-radius: 8px; background: rgba(0, 0, 0, 0.12); color: var(--dc-text); font: inherit; font-weight: var(--w4); }
 .dc-form input::placeholder { color: var(--dc-ph); }
+.dc-form .pick { position: relative; display: block; }
+.dc-form select { appearance: none; padding-right: 40px; color-scheme: dark; cursor: pointer; }
+.dc-form select:has([disabled]:checked) { color: var(--dc-ph); }
+.dc-form option { background: var(--dc-card); color: var(--dc-text); }
+.dc-form .pick .ic { position: absolute; top: 12px; right: 12px; font-size: 20px; color: var(--dc-inter); pointer-events: none; }
+.dc-form .opts { overflow: hidden; border: 1px solid var(--dc-line-hi); border-radius: 8px; background: rgba(0, 0, 0, 0.12); }
+.dc-form .opts label { display: flex; align-items: center; gap: 12px; padding: 8px 12px; cursor: pointer; }
+.dc-form .opts label:hover { background: var(--dc-hover); }
+.dc-form .opts span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dc-form .opts i { display: block; color: var(--dc-muted); font-size: 14px; font-style: normal; font-weight: var(--w4); }
+.dc-form .opts input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #5865f2; color-scheme: dark; }
 .dc-form footer { all: unset; display: flex; gap: 8px; padding: 0 24px 24px; }
 .dc-form footer .dc-btn { flex: 1; height: 40px; }
 
