@@ -104,21 +104,21 @@ function barHTML(row, cls) {
 function mapURL(code) { return 'url(assets/img/demo/spawnmaps/' + code + '.webp)'; }
 
 /* Where the art sits in its 64px picture: how far its middle is from the
-   picture's, across and down, and how tall it is. The bot's own pictures are
-   cut to the art, so there a creature stands in the middle of its card. */
+   picture's, across and down, how tall it is, and the gap on its right. The
+   bot's own pictures are cut to the art. */
 var ART = {
-  Pirate_Ghost: [0, -11.5, 29], Flimsy_Lost_Soul: [0, -0.5, 53], Grim_Reaper: [0, 0, 40], Dark_Torturer: [0.5, -6.5, 51],
-  Undead_Dragon: [0, -2, 60], Quara_Raider: [0, -0.5, 59], Hellhound: [-1.5, 0, 64], Harpy: [0, -0.5, 51],
-  Vampire_Viscount: [0.5, -12.5, 39], Infernalist: [0.5, -9.5, 45], Lavafungus: [0, 3, 50], Rotten_Golem: [-3.5, -1.5, 61],
-  Burning_Book: [0, 0, 64], Behemoth: [-2, -1, 62], Juggernaut: [0, 0, 64], Nightmare: [0, 0, 44],
-  Dragon_Lord: [0, 0, 64], Burster_Spectre: [-4.5, 0.5, 63], Vexclaw: [1.5, -3.5, 57], Hellflayer: [-0.5, 2, 60],
-  Werelioness: [0.5, -11.5, 39], Demon_Skeleton: [0.5, 0, 34], Choking_Fear: [-4, -8.5, 47], Cobra_Assassin: [0, -14.5, 33],
-  Serpent_Spawn: [0, -3, 58], Medusa: [0.5, -3.5, 55], Giant_Spider: [0.5, 0, 61], True_Dawnfire_Asura: [0, 0, 48],
-  Hydra: [-2, 0.5, 63], Frost_Dragon: [-1, 0, 64], Falcon_Knight: [0, -14.5, 33], Silencer: [0, -5.5, 53]
+  Pirate_Ghost: [0, -11.5, 29, 10], Flimsy_Lost_Soul: [0, -0.5, 53, 6], Grim_Reaper: [0, 0, 40, 3], Dark_Torturer: [0.5, -6.5, 51, 5],
+  Undead_Dragon: [0, -2, 60, 0], Quara_Raider: [0, -0.5, 59, 7], Hellhound: [-1.5, 0, 64, 0], Harpy: [0, -0.5, 51, 7],
+  Vampire_Viscount: [0.5, -12.5, 39, 12], Infernalist: [0.5, -9.5, 45, 14], Lavafungus: [0, 3, 50, 5], Rotten_Golem: [-3.5, -1.5, 61, 0],
+  Burning_Book: [0, 0, 64, 6], Behemoth: [-2, -1, 62, 0], Juggernaut: [0, 0, 64, 0], Nightmare: [0, 0, 44, 11],
+  Dragon_Lord: [0, 0, 64, 0], Burster_Spectre: [-4.5, 0.5, 63, 2], Vexclaw: [1.5, -3.5, 57, 3], Hellflayer: [-0.5, 2, 60, 1],
+  Werelioness: [0.5, -11.5, 39, 15], Demon_Skeleton: [0.5, 0, 34, 16], Choking_Fear: [-4, -8.5, 47, 0], Cobra_Assassin: [0, -14.5, 33, 15],
+  Serpent_Spawn: [0, -3, 58, 12], Medusa: [0.5, -3.5, 55, 4], Giant_Spider: [0.5, 0, 61, 1], True_Dawnfire_Asura: [0, 0, 48, 11],
+  Hydra: [-2, 0.5, 63, 0], Frost_Dragon: [-1, 0, 64, 0], Falcon_Knight: [0, -14.5, 33, 13], Silencer: [0, -5.5, 53, 9]
 };
 function spriteHTML(s) {
-  var art = ART[s.creature] || [0, 0, 64];
-  return '<img class="sprite" src="' + creatureImg(s.creature) + '" alt="" style="--nx:' + art[0] + ';--ny:' + art[1] + '">';
+  var art = ART[s.creature] || [0, 0, 64, 0];
+  return '<img class="sprite" src="' + creatureImg(s.creature) + '" alt="" style="--gap:' + art[3] + ';--ny:' + art[1] + '">';
 }
 
 function cardHTML(s) {

@@ -23,7 +23,7 @@ assets/
       creatures/        creature and boss sprites
       bosses/           the Alerts page's element, protection and stat icons
       bossforum/        the boss forum's map, route and info pictures, as the bot draws them
-      spawns/           each demo spawn's map with its creature on it, as the bot posts it in Discord, by respawn code
+      spawns/           each demo spawn's map as the bot posts it in Discord, breaking up at its edges, by respawn code
       spawnmaps/        the plain map around each, one pixel a square: the dashboard puts the creature over it itself
       maps/             the map around each boss spot, one pixel a square, by x_y_z
       stats/            the statistics and boosted-kills charts, as the bot draws them

@@ -154,16 +154,16 @@
   content: ''; position: absolute; left: 0; top: 0; bottom: 0;
   width: 2px; background: var(--edge, transparent);
 }
-/* Twice a sprite's 64px canvas, so the art stays hard-edged. */
+/* Twice its own size, the art itself against the right edge. */
 .db .sprite {
   position: absolute; right: -6px; top: 0; bottom: 0; margin: auto;
-  width: 128px; height: 128px; opacity: 0.17; pointer-events: none;
-  image-rendering: pixelated; object-fit: contain;
+  opacity: 0.17; pointer-events: none; image-rendering: pixelated;
   filter: grayscale(var(--drain, 0));
-  transform: translate(calc(var(--nx, 0) * 2px), calc(var(--ny, 0) * 2px));
+  transform-origin: 100% 50%;
+  transform: scale(2) translate(calc(var(--gap, 0) * 1px), calc(var(--ny, 0) * 1px));
 }
-/* A taken spawn's card has its map down the right, its creature over it at its
-   own size, and the card's colour over both. */
+/* A taken spawn's card has its map down the right, behind its creature, and the
+   card's colour over both. */
 .db .card-map {
   position: absolute; inset: 0 0 0 50%; pointer-events: none; image-rendering: pixelated;
   background: #000 no-repeat center / 538px auto;
@@ -171,7 +171,7 @@
 .db .card-map::after, .db-card.mapped::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(23, 26, 32, 0.4) 60%, rgba(23, 26, 32, 0.64)); }
 .db-card.mapped::after { left: 50%; pointer-events: none; background: linear-gradient(90deg, #171a20, rgba(23, 26, 32, 0.44)); }
 .db-card.mapped { isolation: isolate; }
-.db-card.mapped .sprite { right: 4px; width: 64px; height: 64px; opacity: 1; transform: translate(calc(var(--nx, 0) * 1px), calc(var(--ny, 0) * 1px)); }
+.db-card.mapped .sprite { opacity: 1; }
 .db-card .body { position: relative; z-index: 1; }
 .db-card .top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 
