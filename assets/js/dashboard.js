@@ -31,7 +31,7 @@ var DOT = '·';
    name plate, where currentColor is the muted grey of the line. */
 var DISCORD_MARK = '<svg class="d-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>';
 
-var el = {}, filter = '', open = null, timer = null, view = 'cards';
+var el = {}, filter = '', open = null, drawn = null, timer = null, view = 'cards';
 
 /* board.js shownSpawns: hunted first by when it ends, then booked by when
    it starts, then free by how recently anyone was on it. */
@@ -100,18 +100,37 @@ function barHTML(row, cls) {
   var done = Math.min(1, Math.max(0, 1 - row.left / Math.max(1, row.mins * 60)));
   return '<span class="' + (cls || 'card-bar') + '"><span style="width:' + (done * 100).toFixed(1) + '%"></span></span>';
 }
-function mapURL(code) { return 'assets/img/demo/spawns/' + code + '.webp'; }
+/* The minimap about a spawn, a pixel to a square, the spawn at its middle. */
+function mapURL(code) { return 'url(assets/img/demo/spawnmaps/' + code + '.webp)'; }
+
+/* Where the art sits in its 64px picture: how far its middle is from the
+   picture's, across and down, and how tall it is. The bot's own pictures are
+   cut to the art, so there a creature stands in the middle of its card. */
+var ART = {
+  Pirate_Ghost: [0, -11.5, 29], Flimsy_Lost_Soul: [0, -0.5, 53], Grim_Reaper: [0, 0, 40], Dark_Torturer: [0.5, -6.5, 51],
+  Undead_Dragon: [0, -2, 60], Quara_Raider: [0, -0.5, 59], Hellhound: [-1.5, 0, 64], Harpy: [0, -0.5, 51],
+  Vampire_Viscount: [0.5, -12.5, 39], Infernalist: [0.5, -9.5, 45], Lavafungus: [0, 3, 50], Rotten_Golem: [-3.5, -1.5, 61],
+  Burning_Book: [0, 0, 64], Behemoth: [-2, -1, 62], Juggernaut: [0, 0, 64], Nightmare: [0, 0, 44],
+  Dragon_Lord: [0, 0, 64], Burster_Spectre: [-4.5, 0.5, 63], Vexclaw: [1.5, -3.5, 57], Hellflayer: [-0.5, 2, 60],
+  Werelioness: [0.5, -11.5, 39], Demon_Skeleton: [0.5, 0, 34], Choking_Fear: [-4, -8.5, 47], Cobra_Assassin: [0, -14.5, 33],
+  Serpent_Spawn: [0, -3, 58], Medusa: [0.5, -3.5, 55], Giant_Spider: [0.5, 0, 61], True_Dawnfire_Asura: [0, 0, 48],
+  Hydra: [-2, 0.5, 63], Frost_Dragon: [-1, 0, 64], Falcon_Knight: [0, -14.5, 33], Silencer: [0, -5.5, 53]
+};
+function spriteHTML(s) {
+  var art = ART[s.creature] || [0, 0, 64];
+  return '<img class="sprite" src="' + creatureImg(s.creature) + '" alt="" style="--nx:' + art[0] + ';--ny:' + art[1] + '">';
+}
 
 function cardHTML(s) {
   var row = SpawnState.get(s.code);
   var live = row.state === 'claimed';
   var fade = fadeFor(row);
-  /* A taken spawn's card has its map down the right, its creature on it. */
+  /* A taken spawn's card has its map down the right, its creature over it. */
   var mapped = row.state !== 'free';
   return '<button class="db-card' + (mapped ? ' mapped' : '') + '" type="button" data-code="' + s.code + '" title="' + esc(s.code + ' — ' + s.name + ' · ' + s.region) +
            '" style="opacity:' + fade.opacity + ';--drain:' + fade.drain + ';--edge:var(--st-' + row.state + ')">' +
-           (mapped ? '<span class="card-map" style="background-image:url(' + mapURL(s.code) + ')"></span>'
-                   : '<img class="sprite" src="' + creatureImg(s.creature) + '" alt="">') +
+           (mapped ? '<span class="card-map" style="background-image:' + mapURL(s.code) + '"></span>' : '') +
+           spriteHTML(s) +
            '<div class="body">' +
              '<div class="top">' +
                '<span class="code-chip' + (live ? ' live' : '') + '">' + esc(s.code) + '</span>' +
@@ -139,7 +158,7 @@ function rowHTML(s) {
   var live = row.state === 'claimed';
   var fade = fadeFor(row);
   return '<tr tabindex="0" data-code="' + s.code + '" style="opacity:' + fade.opacity + ';--drain:' + fade.drain + ';--edge:var(--st-' + row.state + ')">' +
-           '<td class="scell"><img class="sprite" src="' + creatureImg(s.creature) + '" alt="">' +
+           '<td class="scell">' + spriteHTML(s) +
              '<div class="sline"><span class="code-chip' + (live ? ' live' : '') + '">' + esc(s.code) + '</span>' +
              '<span class="spawn-name">' + esc(s.name) + '</span></div></td>' +
            '<td class="city">' + esc(s.region) + '</td>' +
@@ -405,8 +424,9 @@ function weekHTML(s, row) {
       var clip = head ? (b.at + b.len > 24 ? ' clip-bottom' : '') : ' clip-top';
       return '<div class="wk-block b-' + b.state + (b.mine ? ' b-mine' : '') + clip +
              '" style="--at:' + at + ';--len:' + len + '">' +
-               '<span class="who">@' + esc(b.who) + '</span>' +
+               '<span class="who">' + (b.mine ? 'You' : esc(D.CHARS_OF[b.who] || b.who)) + '</span>' +
                '<span class="tm">' + from + '–' + to + '</span>' +
+               (len >= 1.6 && !b.mine ? '<span class="acct">' + esc(b.who) + '</span>' : '') +
              '</div>';
     }).join('');
     return '<div class="wk-col">' + cells + ssMark + placed + '</div>';
@@ -471,8 +491,18 @@ function renderWindow() {
   el.winTitle.textContent = s.name;
   el.winRegion.textContent = s.region;
   el.winCode.classList.toggle('live', live);
-  el.watermark.src = creatureImg(s.creature);
-  el.winMap.style.backgroundImage = 'url(' + mapURL(s.code) + ')';
+  /* Only for another spawn: set again, a creature starts over. */
+  var fresh = drawn !== s.code, was = document.getElementById('db-week');
+  var kept = !fresh && was ? { top: was.scrollTop, left: was.scrollLeft } : null;
+  if (fresh) {
+    var art = ART[s.creature] || [0, 0, 64];
+    drawn = s.code;
+    el.watermark.src = creatureImg(s.creature);
+    el.watermark.style.setProperty('--nx', art[0]);
+    el.watermark.style.setProperty('--ny', art[1]);
+    el.watermark.style.setProperty('--tall', art[2]);
+    el.winMap.style.backgroundImage = mapURL(s.code);
+  }
 
   el.winBody.innerHTML =
     '<div class="strip now-strip">' +
@@ -481,30 +511,6 @@ function renderWindow() {
       (live ? barHTML(row, 'live-bar') : '') +
     '</div>' +
     weekHTML(s, row);
-
-  /* Opens on the spawn's own block where it has one, and on the evening
-     otherwise. Midnight is the top of the grid and nothing happens there
-     — and a window that opens on an empty 3am while the card above it
-     says "being hunted now" reads as two views of different spawns. */
-  var week = document.getElementById('db-week');
-  if (week) {
-    var at = row.state === 'free' ? 16 : (row.start % 1440) / 60;
-    week.scrollTop = Math.max(0, (at - 1.5) * 28);
-    /* Sideways: open on yesterday, so the days in view are the one just
-       gone, today, and the ones anybody is actually planning into. Today's
-       column is at -OPEN_FROM, the strip being measured in offsets from
-       today; the column before it is where the scroll goes. Scrolling to
-       today itself would put it under the hour gutter, which is stuck to
-       the left edge with the days sliding behind it — a third of a column
-       on a phone. */
-    /* Measured, not read off --daycol: on a phone that property is a calc()
-       over viewport units, and getComputedStyle hands back the expression
-       rather than a length. parseFloat made it NaN, which fell through to
-       the desktop number and scrolled a phone twice as far as it meant to. */
-    var firstCol = week.querySelector('.wk-col');
-    var col = firstCol ? firstCol.offsetWidth : 150;
-    week.scrollLeft = Math.max(0, (-OPEN_FROM - 1) * col);
-  }
 
   /* board.html's readout: the length on the left, the one action on the
      right. Not a row of buttons — the panel offers exactly one thing to
@@ -545,6 +551,47 @@ function renderWindow() {
         '"/></svg>' + label + '</button>' +
       '</div>' +
     '</div>';
+
+  fitWindow();
+
+  /* Opens on the spawn's own block where it has one, and on the evening
+     otherwise. Midnight is the top of the grid and nothing happens there
+     — and a window that opens on an empty 3am while the card above it
+     says "being hunted now" reads as two views of different spawns. */
+  var week = document.getElementById('db-week');
+  if (kept) { week.scrollTop = kept.top; week.scrollLeft = kept.left; }
+  else if (week) {
+    var at = row.state === 'free' ? 16 : (row.start % 1440) / 60;
+    week.scrollTop = Math.max(0, (at - 1.5) * week.querySelector('.wk-cell').offsetHeight);
+    /* Sideways: open on yesterday, so the days in view are the one just
+       gone, today, and the ones anybody is actually planning into. Today's
+       column is at -OPEN_FROM, the strip being measured in offsets from
+       today; the column before it is where the scroll goes. Scrolling to
+       today itself would put it under the hour gutter, which is stuck to
+       the left edge with the days sliding behind it — a third of a column
+       on a phone. */
+    /* Measured, not read off --daycol: on a phone that property is a calc()
+       over viewport units, and getComputedStyle hands back the expression
+       rather than a length. parseFloat made it NaN, which fell through to
+       the desktop number and scrolled a phone twice as far as it meant to. */
+    var firstCol = week.querySelector('.wk-col');
+    var col = firstCol ? firstCol.offsetWidth : 150;
+    week.scrollLeft = Math.max(0, (-OPEN_FROM - 1) * col);
+  }
+}
+
+/* board.js fitDay and fitArt: a day that nearly fits is made to, and the
+   creature is drawn a whole number of times its size, eight at most. */
+function fitWindow() {
+  var week = document.getElementById('db-week');
+  if (!open || !week) return;
+  var grid = week.querySelector('.wk-grid');
+  grid.style.setProperty('--fit', 1);
+  var cap = parseFloat(getComputedStyle(el.window).maxHeight) || el.window.clientHeight;
+  var room = cap - (el.window.offsetHeight - week.clientHeight) - grid.querySelector('.wk-headrow').offsetHeight;
+  var share = room / (24 * grid.querySelector('.wk-cell').getBoundingClientRect().height);
+  if (share < 1 && share >= 0.85) grid.style.setProperty('--fit', share);
+  el.watermark.style.setProperty('--k', Math.max(1, Math.min(8, Math.floor(Math.min(el.window.clientWidth, el.window.clientHeight) / 64))));
 }
 
 
@@ -563,8 +610,21 @@ function openWindow(code) {
 
 function closeWindow() {
   open = null;
+  drawn = null;
   el.veil.classList.remove('open');
   el.window.classList.remove('open');
+}
+
+/* The time left, written where it stands: a card drawn again would start its
+   creature over. */
+function tick() {
+  document.querySelectorAll('#db [data-code], #db-window.open').forEach(function (at) {
+    var row = SpawnState.get(at.dataset.code || open);
+    if (!row || row.state !== 'claimed') return;
+    var done = Math.min(1, Math.max(0, 1 - row.left / Math.max(1, row.mins * 60)));
+    at.querySelector(at.dataset.code ? '.who' : '.now-strip .who').innerHTML = stateLine(row);
+    at.querySelector('.card-bar span, .live-bar span').style.width = (done * 100).toFixed(1) + '%';
+  });
 }
 
 /* The claim countdown. Only runs while the section is actually on screen:
@@ -580,7 +640,7 @@ function setLive(on) {
       var r = rows[code];
       if (r.state === 'claimed' && r.left > 0) { r.left = Math.max(0, r.left - 6); moved = true; }
     });
-    if (moved) render();
+    if (moved) tick();
   }, 6000);
 }
 
@@ -648,6 +708,7 @@ function init() {
 
   el.where.addEventListener('click', function () { showWhere(!el.window.classList.contains('where')); });
   el.veil.addEventListener('click', closeWindow);
+  window.addEventListener('resize', fitWindow);
   document.getElementById('db-win-close').addEventListener('click', closeWindow);
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && open) closeWindow();

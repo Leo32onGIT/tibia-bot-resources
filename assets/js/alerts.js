@@ -107,10 +107,6 @@ var BOSSES = [
     spots: [[32965, 32423, 14, 'Darashia']], band: 'low', odds: 0.12, seen: 18, alert: true,
     wiki: { hp: 50000, exp: 28000, invis: true, kills: 37, el: [100, 85, 100, 70, 70, 110, 0, 100, 100],
             unsure: ['physical', 'drown', 'lifedrain'], prot: [] } },
-  { name: 'Zevelon Duskbringer', sprite: 'Zevelon_Duskbringer', category: 'Vampire Lords', window: [6, 9],
-    spots: [[32766, 31578, 11, "Ab'Dendriel"]], band: 'low', odds: 0.09, seen: 7,
-    wiki: { hp: 1400, exp: 1800, invis: true, kills: 129, el: [50, 100, 0, 100, 100, 105, 0, 100, 100],
-            unsure: ['physical', 'drown', 'lifedrain'], prot: [] } },
   { name: 'Dracola', sprite: 'Dracola', category: 'POI', window: [14, 20],
     spots: [[32835, 32309, 15, 'Pits of Inferno']], band: 'low', odds: 0.07, seen: 15,
     wiki: { hp: 16200, exp: 11000, invis: true, kills: 23, el: [100, 0, 0, 100, 0, 110, 0, 0, 100],
@@ -158,7 +154,7 @@ var BOSSES = [
    and killed since. */
 var FOUND = [
   { boss: 'Grandfather Tridian', ago: 35, by: C },
-  { boss: 'Zevelon Duskbringer', ago: 130, by: null, end: 'killed' }
+  { boss: 'Tyrn', ago: 130, by: null, end: 'killed' }
 ];
 
 /* MostEfficient.areas, as the mockup has it: [boss, spot, places, likely]. */

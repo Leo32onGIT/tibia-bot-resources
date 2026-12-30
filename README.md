@@ -17,13 +17,14 @@ assets/
   js/   demo.js         the Discord client and its channel demos
         dashboard.js    the respawn dashboard demo, and its page tabs
         alerts.js       the Alerts demo, the dashboard's other page
-  fonts/                Noto Sans, subset to Latin (SIL OFL)
+  fonts/                Noto Sans for the client, IBM Plex for the dashboard, Latin only (SIL OFL)
   img/                  avatar, favicon, the Tibia mark
     demo/               fixtures for the demos only
       creatures/        creature and boss sprites
       bosses/           the Alerts page's element, protection and stat icons
       bossforum/        the boss forum's map, route and info pictures, as the bot draws them
-      spawns/           each demo spawn's map with its creature on it, by respawn code
+      spawns/           each demo spawn's map with its creature on it, as the bot posts it in Discord, by respawn code
+      spawnmaps/        the plain map around each, one pixel a square: the dashboard puts the creature over it itself
       maps/             the map around each boss spot, one pixel a square, by x_y_z
       stats/            the statistics and boosted-kills charts, as the bot draws them
       effects/          death thumbnails, copied from discord/effects/

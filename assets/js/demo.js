@@ -582,6 +582,9 @@ function someone(r) { return ROSTER[Math.floor(r() * ROSTER.length) % ROSTER.len
 /* The allied slice, walked the same way, for the "one of ours just died"
    case the deaths feed is built around. */
 var ALLIES = ROSTER.filter(function (c) { return c.side === 'ally'; });
+/* The character each member claims with. */
+var CHARS_OF = { you: 'Tarn Oakhollow' };
+MEMBERS.forEach(function (m, i) { CHARS_OF[m] = ALLIES[i % ALLIES.length].name; });
 function allyAt(i) { return ALLIES[((i * 5) % ALLIES.length + ALLIES.length) % ALLIES.length]; }
 
 /* The guild icon a character wears, per presentation/GuildIcons.classify. */
@@ -1652,8 +1655,6 @@ Demos.spawns = (function () {
   ];
 
   /* RespawnEmbeds.personLabel: the character they claimed with, then them. */
-  var CHARS_OF = { you: 'Tarn Oakhollow' };
-  MEMBERS.forEach(function (m, i) { CHARS_OF[m] = ALLIES[i % ALLIES.length].name; });
   function person(m) { return '**' + CHARS_OF[m] + '** (' + m + ')'; }
 
   function label(text) { return '-# **' + text.toUpperCase() + '**'; }
@@ -2510,6 +2511,7 @@ window.VBDemo = {
   SpawnState: SpawnState,
   SPAWNS: SPAWNS,
   MEMBERS: MEMBERS,
+  CHARS_OF: CHARS_OF,
   creatureImg: creatureImg,
   clockTime: clockTime,
   esc: esc
