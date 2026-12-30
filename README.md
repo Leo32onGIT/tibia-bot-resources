@@ -17,7 +17,7 @@ assets/
   js/   demo.js         the Discord client and its channel demos
         dashboard.js    the respawn dashboard demo, and its page tabs
         alerts.js       the Alerts demo, the dashboard's other page
-  fonts/                Noto Sans for the client, IBM Plex for the dashboard, Latin only (SIL OFL)
+  fonts/                Overpass for the client and Noto Sans for its small capitals, IBM Plex for the dashboard, Latin only (SIL OFL)
   img/                  avatar, favicon, the Tibia mark
     demo/               fixtures for the demos only
       creatures/        creature and boss sprites

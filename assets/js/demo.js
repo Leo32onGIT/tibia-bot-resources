@@ -42,7 +42,33 @@ var UNI = {
   scissors:       ['2702',  '✂️'],
   camera:         ['1f4f7', '📷'],
   no_bell:        ['1f515', '🔕'],
-  bar_chart:      ['1f4ca', '📊']
+  bar_chart:      ['1f4ca', '📊'],
+  chart_up:       ['1f4c8', '📈'],
+  white_heart:    ['1f90d', '🤍'],
+  crossbones:     ['2620',  '☠️'],
+  skull:          ['1f480', '💀'],
+  sparkling_heart: ['1f496', '💖'],
+  memo:           ['1f4dd', '📝'],
+  loudspeaker:    ['1f4e2', '📢'],
+  dragon_face:    ['1f432', '🐲'],
+  desktop:        ['1f5a5', '🖥️'],
+  crown:          ['1f451', '👑'],
+  trophy:         ['1f3c6', '🏆'],
+  mag:            ['1f50d', '🔍'],
+  dash:           ['1f4a8', '💨'],
+  map:            ['1f5fa', '🗺️'],
+  star:           ['2b50',  '⭐'],
+  round_pushpin:  ['1f4cd', '📍'],
+  bell:           ['1f514', '🔔'],
+  telescope:      ['1f52d', '🔭'],
+  clock_six:      ['1f555', '🕕'],
+  hourglass:      ['23f3',  '⏳'],
+  busts:          ['1f465', '👥'],
+  clapper:        ['1f3ac', '🎬'],
+  unicorn:        ['1f984', '🦄'],
+  compass:        ['1f9ed', '🧭'],
+  red_circle:     ['1f534', '🔴'],
+  speech:         ['1f4ac', '💬']
 };
 
 /* Custom server emoji, ids verbatim from
@@ -177,11 +203,19 @@ function smallCaps(text) {
   return text.toLowerCase().replace(/[a-z]/g, function (ch) { return small.charAt(ch.charCodeAt(0) - 97); });
 }
 
+/* s and x have no small capital, and stand among them as themselves. */
+var SMALL = /[sx]*[ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀᴛᴜᴠᴡʏᴢ][ᴀʙᴄᴅᴇғɢʜɪᴊᴋʟᴍɴᴏᴘǫʀᴛᴜᴠᴡʏᴢsx]*/g;
+function caps(html) { return html.replace(SMALL, '<span class="sc">$&</span>'); }
+
+/* A name with emoji in it: a channel's, a category's. */
+function emo(text) { return caps(esc(text)).replace(CHARS, function (c) { return uni(CHAR[c]); }); }
+
 function md(text, ago) {
-  var s = esc(text).replace(CHARS, function (c) { return ':' + CHAR[c] + ':'; });
+  var s = caps(esc(text)).replace(CHARS, function (c) { return ':' + CHAR[c] + ':'; });
+  s = s.replace(/&lt;t:(-?\d+):D&gt;/g, function (_, n) { return '<span class="dc-ts">' + date(+n, true) + '</span>'; });
   s = s.replace(/&lt;t:(-?\d+):([st])&gt;/g, function (_, n, how) {
     var d = new Date(Date.now() + n * 1000), t = timeOf(d);
-    return '<span class="dc-ts">' + (how === 's' ? d.toLocaleDateString('en-GB') + ', ' : '') + t + '</span>';
+    return '<span class="dc-ts">' + (how === 's' ? d.toLocaleDateString('en-GB') + ' ' : '') + t + '</span>';
   });
   s = s.replace(/&lt;#(.+?)&gt;/g, '<span class="dc-mention">$1</span>');
   /* <t:N:R> where N is an OFFSET, not an epoch:
@@ -614,21 +648,24 @@ function killerLevel(r, victimLevel) {
 
 function timeOf(d) {
   var h = d.getHours(), m = d.getMinutes();
-  return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h >= 12 ? 'PM' : 'AM');
+  return ('0' + (h % 12 || 12)).slice(-2) + ':' + ('0' + m).slice(-2) + ' ' + (h >= 12 ? 'PM' : 'AM');
 }
 function clock(ago) {
   var d = new Date(Date.now() - ago * 1000), time = timeOf(d);
   var days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
   if (days === 0) return time;
   if (days === 1) return 'Yesterday at ' + time;
-  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() + ', ' + time;
+  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() + ' ' + time;
 }
-function date(ahead) {
-  return new Date(Date.now() + ahead * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+/* `client`: a date Discord writes rather than the bot, 03 December 2026. */
+function date(ahead, client) {
+  return new Date(Date.now() + ahead * 1000).toLocaleDateString('en-GB', { day: client ? '2-digit' : 'numeric', month: 'long', year: 'numeric' });
 }
 
 /* The page's symbols, at the top of index.html. */
 function ic(name) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
+/* The client's own, which are solid. */
+function di(name) { return '<svg class="di" aria-hidden="true"><use href="#d-' + name + '"/></svg>'; }
 var CLYDE = '<svg class="wump" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-discord"/></svg>';
 var AVATAR = 'assets/img/avatar.png';
 var APP = '<span class="app"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 8.3l2.7 2.7 5-5.6"/></svg>APP</span>';
@@ -642,6 +679,7 @@ function embedHTML(e, ago) {
   var body = '';
   if (e.title) body += '<div class="etitle' + (e.plain ? ' plain' : '') + '">' + md(e.title, ago) + '</div>';
   if (e.desc) body += '<div class="de">' + md(e.desc, ago) + '</div>';
+  if (e.foot) body += '<div class="ft">' + esc(e.foot) + '</div>';
   return '<div class="emb' + (e.thumb ? ' thumbed' : '') + '" style="--edge:' + e.color + '"><div class="in">' +
            '<div class="body">' + body + '</div>' +
            (e.thumb ? '<img class="th" src="' + e.thumb + '" alt="" data-fb="">' : '') +
@@ -675,7 +713,9 @@ function v2HTML(list, ago) {
   return list.map(function (c) {
     if (c.t === 'row') return buttonsHTML(c.buttons);
     if (c.t === 'card') {
-      return '<div class="v2' + (c.accent ? ' accent" style="--edge:' + c.accent : '') + '">' +
+      /* A picture or a menu takes the card's full width; text only its own. */
+      var wide = c.items.some(function (x) { return x.t === 'select' || x.t === 'gallery' && !x.sprite; });
+      return '<div class="v2' + (wide ? ' wide' : '') + (c.accent ? ' accent" style="--edge:' + c.accent : '') + '">' +
              c.items.map(function (x) { return v2Item(x, ago); }).join('') + '</div>';
     }
     return v2Item(c, ago);
@@ -714,9 +754,10 @@ function messageHTML(m, flash) {
   var h = '<div class="msg' + (join ? ' join' : '') + (m.ref ? ' has-ref' : '') + (m.ping ? ' ping' : '') + (m.eph ? ' eph' : '') +
           (flash ? ' new' : '') + '"' + (m.menu ? ' data-menu="' + m.menu + '"' : '') + '>' +
           (m.ref ? refHTML(m.ref) : '') +
-          (join ? '<span class="gut">' + clock(m.ago).split(/, | at /).pop() + '</span>'
+          (join ? '<span class="gut">' + clock(m.ago).slice(-8) + '</span>'
             : '<img class="av" src="' + AVATAR + '" alt="">' +
-              '<div class="hd"><span class="who">Violent Bot</span>' + APP + '<span class="ts">' + clock(m.ago) + '</span></div>');
+              '<div class="hd"><span class="who">Violent Bot</span>' + APP + '<span class="ts">' + clock(m.ago) + '</span>' +
+              (m.eph || m.ping ? '' : di('silent')) + '</div>');
   if (m.text) h += '<div class="dc-md">' + md(m.text, m.ago) + '</div>';
   (m.embeds || []).forEach(function (e) { h += embedHTML(e, m.ago); });
   if (m.v2) h += v2HTML(m.v2, m.ago);
@@ -724,14 +765,14 @@ function messageHTML(m, flash) {
   if (m.edited) h += '<span class="edited">(edited)</span>';
   if (m.eph) h += '<div class="eph-foot">' + EYE + 'Only you can see this • <button type="button" data-act="dismiss">Dismiss message</button></div>';
   if (m.menu) {
-    h += '<div class="bar"><span>' + ic('mood-smile') + '</span><span>' + ic('arrow-back-up') + '</span><span>' + ic('arrow-forward-up') +
+    h += '<div class="bar"><span>' + di('emoji') + '</span><span>' + ic('arrow-back-up') + '</span><span>' + ic('arrow-forward-up') +
          '</span><button type="button" data-more aria-label="More">' + ic('dots') + '</button></div>';
   }
   return h + '</div>';
 }
 
 /* A rule under each calendar day, red where the unread begin. */
-function dayOf(ago) { return date(-ago); }
+function dayOf(ago) { return date(-ago, true); }
 function messagesHTML(list, flashLast) {
   var day = null;
   return list.map(function (m, i) {
@@ -752,41 +793,42 @@ function messagesHTML(list, flashLast) {
 var HASH = '<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.99 3.16A1 1 0 1 0 9 2.84L8.15 8H4a1 1 0 0 0 0 2h3.82l-.67 4H3a1 1 0 1 0 0 2h3.82l-.8 4.84a1 1 0 0 0 1.97.32L8.85 16h4.97l-.8 4.84a1 1 0 0 0 1.97.32l.86-5.16H20a1 1 0 1 0 0-2h-3.82l.67-4H21a1 1 0 1 0 0-2h-3.82l.8-4.84a1 1 0 1 0-1.97-.32L15.15 8h-4.97l.8-4.84ZM14.15 14l.67-4H9.85l-.67 4h4.97Z"/></svg>';
 var FORUM = '<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm16 5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-4a2 2 0 0 1-1.7-1H16a4 4 0 0 0 4-4V9z"/></svg>';
 var BACK = '<button class="dc-back" type="button" data-nav="list" aria-label="Channels">' + ic('chevron-left') + '</button>';
-var PIN = '<svg class="pinned-mark ic" aria-hidden="true"><use href="#i-pin"/></svg>';
+var PIN = '<span class="fr-pin">' + di('pin') + '</span>';
 
 function pillsHTML(tags) {
-  return '<div class="tgs">' + tags.map(function (t) { return '<span class="fr-pill">' + md(t, 0) + '</span>'; }).join('') + '</div>';
+  return '<span class="tgs">' + tags.map(function (t) { return '<span class="fr-pill">' + md(t, 0) + '</span>'; }).join('') + '</span>';
 }
 function shortAgo(mins) {
   return mins < 60 ? Math.max(1, Math.round(mins)) + 'm ago' : mins < 1440 ? Math.floor(mins / 60) + 'h ago' : Math.floor(mins / 1440) + 'd ago';
 }
-function footHTML(mins, count) {
-  return '<div class="fr-foot">' + ic('message') + (count || 0) + ' <span>·</span> ' + shortAgo(mins) + '</div>';
-}
 /* o: id, tags as [key, label], filter, list, panel */
 function forumHTML(o) {
-  return '<div class="fr">' +
-      '<div class="dc-top">' + BACK + '<span class="h">' + FORUM + '</span><span class="nm">' + CH[o.id].icon + '・' + CH[o.id].nm + '</span>' +
+  return '<div class="fr" data-view="' + o.id + '">' +
+      '<div class="dc-top">' + BACK + '<span class="h">' + FORUM + '</span><span class="nm">' + emo(CH[o.id].icon + '・' + CH[o.id].nm) + '</span>' +
         '<span class="topic">' + esc(CH[o.id].topic) + '</span>' +
-        '<span class="dc-tools" aria-hidden="true">' + ic('bell') + ic('users') + '<span class="find">Search' + ic('search') + '</span></span></div>' +
-      '<div class="fr-head"><div class="fr-search" aria-hidden="true">' + ic('search') + 'Search posts</div>' +
-        '<div class="fr-bar"><span class="fr-sort" aria-hidden="true">' + ic('arrows-sort') + 'Sort &amp; View' + ic('chevron-down') + '</span>' +
-        o.tags.map(function (t) {
-          return '<button type="button" class="fr-tag" data-tag="' + t[0] + '" aria-pressed="' + (o.filter === t[0]) + '">' + md(t[1], 0) + '</button>';
-        }).join('') + '</div></div>' +
-      '<div class="fr-scroll" data-keep="list">' + o.list + '</div>' +
+        '<span class="dc-tools" aria-hidden="true">' + di('bell') + di('members') + '<span class="find"><span>Search Violent Bot</span>' + di('search') + '</span></span></div>' +
+      '<div class="fr-scroll" data-keep="list">' +
+        '<div class="fr-search" aria-hidden="true">' + di('search') + '<span>Search or create a post...</span>' +
+          '<span class="fr-rules">' + di('rules') + '</span><span class="dc-btn primary">' + di('bubble') + 'New Post</span></div>' +
+        '<div class="fr-bar"><span class="fr-sort" aria-hidden="true">' + ic('arrows-sort') + '<span>Sort &amp; view</span>' + ic('chevron-down') + '</span><i></i>' +
+          '<span class="fr-tags">' + o.tags.map(function (t) {
+            return '<button type="button" class="fr-tag" data-tag="' + t[0] + '" aria-pressed="' + (o.filter === t[0]) + '">' + md(t[1], 0) + '</button>';
+          }).join('') + '</span><span class="fr-sort" aria-hidden="true">All' + ic('chevron-down') + '</span></div>' +
+        o.list + '</div>' +
     '</div>' + (o.panel || '');
 }
+/* An open post: its first message, the bar Discord puts under that, then
+   whatever was said after it. */
 function panelHTML(title, tags, messages) {
   return '<div class="fr-panel">' +
       '<div class="ph"><button class="back" type="button" data-act="close-post" aria-label="Back to the posts">' + ic('chevron-left') + '</button>' +
-        '<span>' + title + '</span><button class="x" type="button" data-act="close-post" aria-label="Close">' + ic('x') + '</button></div>' +
-      '<div class="dc-scroll" data-keep="post"><div class="pt"><h3>' + title + '</h3>' + (tags.length ? pillsHTML(tags) : '') + '</div>' +
-        messagesHTML(messages) + '</div>' + composeHTML(title) + '</div>';
-}
-function composeHTML(to) {
-  return '<div class="dc-compose open" aria-hidden="true">' + ic('circle-plus') + '<span>Message ' + to + '</span>' +
-         ic('gift') + ic('sticker') + ic('mood-smile') + '</div>';
+        '<span>' + title + '</span>' + di('dots') + '<button class="x" type="button" data-act="close-post" aria-label="Close">' + ic('x') + '</button></div>' +
+      '<div class="dc-scroll" data-keep="post"><div class="pt">' + di('bubble') + '<h3>' + title + '</h3>' + (tags.length ? pillsHTML(tags) : '') + '</div>' +
+        messagesHTML(messages.slice(0, 1)) +
+        '<div class="fr-react" aria-hidden="true"><span class="dc-btn secondary">' + di('emoji') + 'React to Post</span>' +
+          '<span class="dc-btn secondary">' + di('bell') + 'Follow</span><span class="dc-btn secondary">' + ic('link') + '</span></div>' +
+        (messages.length > 1 ? '<div class="fr-band"></div>' + messagesHTML(messages.slice(1)) : '') + '</div>' +
+      '<div class="dc-compose open" aria-hidden="true">' + di('plus') + '<span>Send a message in "' + title + '"</span>' + di('emoji') + di('apps') + '</div></div>';
 }
 
 /* =====================================================================
@@ -817,9 +859,9 @@ var CH = {
               topic: 'Raids as they are announced and start, pooled from Tibia Observer.' },
   bosses:   { icon: '🐲', nm: 'ʙᴏssᴇs', forum: true,
               topic: 'A post per boss, likeliest first. Press Not there or Boss found inside a post.' },
-  log:      { icon: '🖥️', nm: 'ᴄᴏᴍᴍᴀɴᴅ ʟᴏɢ',
+  log:      { icon: '🖥️', nm: 'ᴄᴏᴍᴍᴀɴᴅ-ʟᴏɢ',
               topic: 'Every command run, and every enemy the bot found on its own.' },
-  notify:   { icon: '👑', nm: 'ɴᴏᴛɪғɪᴄᴀᴛɪᴏɴs',
+  notify:   { icon: '👑', nm: 'ɴᴏᴛɪғɪᴄᴀᴛɪᴏɴs', open: true,
               topic: 'The dashboard, cooldowns, roles to be pinged with, and the day after server save.' },
   spawns:   { icon: '📅', nm: 'sᴘᴀᴡɴs', forum: true,
               topic: "One post per respawn, showing who's on it and who's next. Every code is on the board post." }
@@ -1203,7 +1245,7 @@ Demos.online = (function () {
     var masslog = p.side === 'enemy' && p.dur < 600 ? ' :zap:'
                 : p.side === 'enemy' && p.dur > 18000 ? ' :zzz:' : '';
     return vc(p.voc) + ' **' + p.lvl + '** — **[' + p.name + '](#features)** ' +
-           sideIcon(p) + (p.unicorn ? ' 🦄' : '') + ' ' + duration(p.dur) +
+           (sideIcon(p) + (p.unicorn ? ' 🦄' : '') + ' ' + duration(p.dur)).trim() +
            (p.levelled ? ' <:levelup:>' : '') + masslog;
   }
   function of(side) { return roster.filter(function (p) { return p.side === side; }); }
@@ -1218,15 +1260,14 @@ Demos.online = (function () {
     setView: function (v) { st.view = v; },
     build: function () {
       var a = of('ally'), e = of('enemy'), n = of('neutral');
-      var body;
+      var parts = [];
 
       if (st.mode === 'separate') {
         var grp = st.view === 'allies' ? a : st.view === 'enemies' ? e : n;
         if (!grp.length) return null;
-        body = grp.map(line).join('\n');
+        parts = grp.map(line);
       } else {
         /* OnlineListGrouping.combinedChannelBody + withHeaders */
-        var parts = [];
         parts.push('### <:ally:> **Allies** <:ally:> ' + a.length);
         parts = parts.concat(a.map(line));
         parts.push('### <:enemy:> **Enemies** <:enemy:> ' + e.length);
@@ -1248,9 +1289,23 @@ Demos.online = (function () {
           parts.push('### Others ' + loose.length);
           parts = parts.concat(loose.map(line));
         }
-        body = parts.join('\n');
       }
-      return [{ ago: 40, text: body }];
+      /* OnlineListEmbeds.packMessages: an embed for each side and one more
+         every 2950 characters, two of them to a message. */
+      var embeds = [], rows = 0;
+      parts.forEach(function (row) {
+        var heads = row.indexOf('### ') === 0, side = heads && row.indexOf('### [') < 0;
+        if (!embeds.length || side || rows >= 28 || (rows >= 26 && heads)) { embeds.push([]); rows = 0; }
+        embeds[embeds.length - 1].push(row);
+        rows++;
+      });
+      var msgs = [];
+      embeds.forEach(function (lines, i) {
+        var e = { color: C.brand, desc: lines.join('\n') };
+        if (i === embeds.length - 1) e.foot = 'Last updated • ' + clock(40);
+        if (i % 2) msgs[msgs.length - 1].embeds.push(e); else msgs.push({ ago: 40, join: i > 0, embeds: [e] });
+      });
+      return msgs;
     },
     empty: function () { return '<div class="dc-empty"><em>Nobody is online right now.</em></div>'; },
     tick: function () {
@@ -1390,7 +1445,43 @@ Demos.stats = (function () {
    ------------------------------------------------------------------ */
 Demos.notify = (function () {
   /* reply: what the last button pressed answered with */
-  var st = { reply: null, stamps: {} };
+  var st = { reply: null, stamps: {}, masslog: 0, bounties: [] };
+
+  /* NotifyEmbeds, NotifyButtons and NotifyModals: the two rows that open a form. */
+  function masslogForm() {
+    return { form: { title: 'Mass log alerts', act: 'masslog-set', fields: [
+      { label: 'How many enemies need to log in?', help: "I'll DM you if this many enemies log in within 15 minutes.", value: st.masslog || 8, max: 3 }] } };
+  }
+  function masslogPanel() {
+    var off = !st.masslog, n = st.masslog || st.was;
+    return { ago: 0, eph: true, ref: { post: WORLD }, embeds: [{ color: '#2f3136',
+      desc: "<:yes:> You're on the mass log alert list.\n\n<:masslog:> I'll DM you when **" + n + '** or more enemies log in on **' + WORLD + '** within **15** minutes.',
+      foot: 'Notifications are on' }],
+      buttons: off ? [{ style: 'success', label: 'Turn back on', act: 'masslog-again' }]
+        : [{ style: 'danger', label: 'Remove', act: 'masslog-drop' }, { emoji: 'bell', label: 'Mute' },
+           { style: 'primary', label: 'Alert at ' + n, act: 'masslog-at' }] };
+  }
+  function bountyForm() {
+    return { form: { title: 'Track a bounty', act: 'bounty-set', fields: [
+      { label: 'Which character?', help: "I'll DM you when they log in on " + WORLD + '.', placeholder: 'Character name', max: 29 },
+      { label: 'Cooldown between alerts (minutes)', help: 'Change this if your target relogs a lot.', value: 10, max: 4 }] } };
+  }
+  function bountyPanel(headline) {
+    var held = st.bounties;
+    return { ago: 0, eph: true, ref: { post: WORLD }, embeds: [{ color: '#2f3136', title: 'Bounties on ' + WORLD, plain: true,
+      desc: headline + '\n\n' + (held.length ? held.map(function (b) {
+        return '<:bounty:> **[' + b.name + '](#features)** — ' + b.mins + 'm cooldown';
+      }).join('\n') : "*You aren't watching anyone on this world.*"),
+      foot: held.length ? 'Notifications are on' : 'Nothing tracked here yet' }],
+      buttons: [{ style: 'success', label: 'Add', act: 'bounty-add' },
+                { style: 'danger', label: 'Remove', act: 'bounty-drop', disabled: !held.length }] };
+  }
+  /* parseBounded: a whole number between the two, or why not. */
+  function bounded(raw, min, max, what) {
+    raw = raw.trim();
+    return !/^\d+$/.test(raw) ? 'That ' + what + ' needs to be a whole number.' : +raw < min ? 'The lowest ' + what + ' is **' + min + '**.'
+      : +raw > max ? 'The highest ' + what + ' is **' + max + '**.' : null;
+  }
 
   /* RoleCard rows, in order. Masslog and Bounty open forms instead of
      toggling a role. */
@@ -1432,7 +1523,7 @@ Demos.notify = (function () {
     return [{ t: 'card', items: [
       { t: 'sec', thumb: EMOJI_DIR + CUSTOM[it.emoji] + '.png',
         md: '### <:' + it.emoji + ':> [' + it.name + '](#features)\n' +
-            (at ? 'Ready <t:' + left + ':R>, ' + date(left) : 'Not tracked') + '\n-# ' + it.days + '-day cooldown' },
+            (at ? 'Ready <t:' + left + ':R>, <t:' + left + ':D>' : 'Not tracked') + '\n-# ' + it.days + '-day cooldown' },
       { t: 'sep' },
       { t: 'row', buttons: [{ style: 'success', emoji: it.emoji, label: it.done, act: 'cd-mark:' + it.id }] }
     ] }];
@@ -1504,15 +1595,15 @@ Demos.notify = (function () {
             { t: 'sec', md: '-# Claim and book respawns from your browser or phone.\n-# Report Bosses and get alerts when they have been found.',
               button: { style: 'link', emoji: 'violentbot', href: '/dashboard', name: 'Dashboard' } }
           ] }] },
-        { ago: setup, join: true, v2: [{ t: 'card', items: trackerRows() }] },
-        { ago: setup, join: true, v2: [{ t: 'card', items: [
+        { ago: setup, join: true, edited: true, v2: [{ t: 'card', items: trackerRows() }] },
+        { ago: setup, join: true, edited: true, v2: [{ t: 'card', items: [
             { t: 'text', md: '### <:ybe:> [' + WORLD + '](#features)\n-# Assign yourself to roles to be notified for their related events' },
             { t: 'sep' }
           ].concat(ROLES.map(function (r) {
             return { t: 'sec', md: '@' + WORLD + ' ' + r.role + '@\n-# ' + r.line,
                      button: { style: r.style, emoji: r.emoji, act: 'role:' + r.id, name: r.role } };
           })) }] },
-        { ago: 6 * 3600, fresh: true, v2: [
+        { ago: 6 * 3600, fresh: true, edited: true, v2: [
             { t: 'card', items: serverSave() },
             { t: 'row', buttons: [{ style: 'primary', emoji: 'raid', act: 'alerts', name: 'Alerts' },
                                   { style: 'primary', glyph: '📈', act: 'boosted', name: 'Boosted kills' }] }
@@ -1522,8 +1613,9 @@ Demos.notify = (function () {
       return msgs;
     },
     tick: null,
-    act: function (a) {
-      var parts = a.split(':');
+    act: function (a, said) {
+      var parts = a.split(':'), wrong;
+      function show(panel) { st.reply = function () { return panel; }; return 'bottom'; }
       function answer(post, v2) {
         st.reply = function () { return { ago: 0, eph: true, ref: { post: post }, v2: v2() }; };
         return 'reply';
@@ -1538,11 +1630,35 @@ Demos.notify = (function () {
       if (parts[0] === 'cd-mark') { st.stamps[parts[1]] = Date.now(); return true; }
       if (parts[0] === 'alerts') return answer(daily, alerts);
       if (parts[0] === 'boosted') return answer(daily, boosted);
+      if (a === 'masslog-at') return masslogForm();
+      if (a === 'masslog-set') {
+        if ((wrong = bounded(said[0], 5, 100, 'threshold'))) return say('<:no:> ' + wrong);
+        st.masslog = +said[0];
+        return show(masslogPanel());
+      }
+      if (a === 'masslog-drop') { st.was = st.masslog; st.masslog = 0; return show(masslogPanel()); }
+      if (a === 'masslog-again') { st.masslog = st.was; return show(masslogPanel()); }
+      if (a === 'bounty-add') return bountyForm();
+      if (a === 'bounty-set') {
+        var who = said[0].trim().replace(/\s+/g, ' ');
+        wrong = !who ? 'That character name is empty.' : !/^[A-Za-z'\- ]+$/.test(who) ? "That doesn't look like a character name." : bounded(said[1], 1, 1440, 'cooldown');
+        if (wrong) return say('<:no:> ' + wrong);
+        st.bounties = st.bounties.filter(function (b) { return b.name.toLowerCase() !== who.toLowerCase(); }).concat({ name: who, mins: +said[1] });
+        return show(bountyPanel("<:yes:> I'll DM you when **" + who + '** logs in.'));
+      }
+      if (a === 'bounty-drop') {
+        var gone = st.bounties.map(function (b) { return '**' + b.name + '**'; }), last = gone.pop();
+        st.bounties = [];
+        return show(bountyPanel('<:yes:> No longer watching ' + (gone.length ? gone.join(', ') + ' and ' : '') + last + '.'));
+      }
       if (parts[0] !== 'role') return false;
       var r = ROLES.filter(function (x) { return x.id === parts[1]; })[0];
       if (!r) return false;
-      if (r.id === 'masslog') return say('<:masslog:> **Mass log alerts** opens a form: how many enemies logging in at once is enough, and the bot DMs you.');
-      if (r.id === 'bounty') return say('<:bounty:> Press **Add** to start watching someone on **' + WORLD + '**.');
+      if (r.id === 'masslog') return masslogForm();
+      if (r.id === 'bounty') {
+        return show(bountyPanel(st.bounties.length ? "<:bounty:> Here's who you're watching on **" + WORLD + '**.'
+          : '<:bounty:> Press **Add** to start watching someone on **' + WORLD + '**.'));
+      }
       MY_ROLES[r.role] = !MY_ROLES[r.role];
       return say(':gear: You have been ' + (MY_ROLES[r.role] ? 'added to' : 'removed from') + ' the @' + WORLD + ' ' + r.role + '@ role.');
     }
@@ -1713,7 +1829,7 @@ Demos.spawns = (function () {
   }
 
   function panel() {
-    if (st.open === 'board') return panelHTML('📅 Respawn Claims', [], [{ ago: 40 * 86400, edited: true, v2: BOARD }]);
+    if (st.open === 'board') return panelHTML(emo('📅 Respawn Claims'), [], [{ ago: 40 * 86400, edited: true, v2: BOARD }]);
     var s = SPAWNS.filter(function (x) { return x.code === st.open; })[0];
     if (!s) return '';
     var msgs = [{ ago: 40 * 86400, edited: true, v2: claimCard(s) }];
@@ -1721,9 +1837,12 @@ Demos.spawns = (function () {
     return panelHTML(title(s), [tagOf(s)], msgs);
   }
 
-  function row(key, inner, pic, cover) {
-    return '<button type="button" class="fr-post" data-post="' + key + '" aria-expanded="' + (st.open === key) + '"><span class="l">' + inner +
-           '</span><img class="pic' + (cover ? ' cover' : '') + '" src="' + pic + '" alt="" data-fb=""></button>';
+  /* A post as the list shows it. Discord has no preview for a V2 card. */
+  function row(key, top, title, mins, pic, cover) {
+    return '<button type="button" class="fr-post' + (mins < 60 ? ' new' : '') + '" data-post="' + key + '" aria-expanded="' + (st.open === key) + '"><span class="l">' +
+           top + '<span class="pt">' + title + '</span><span class="pv"><b>Violent Bot:</b> Click to see message</span>' +
+           '<span class="fr-foot">' + di('bubble') + '0<i>•</i>' + shortAgo(mins) + '</span></span>' +
+           '<img class="pic' + (cover ? ' cover' : '') + '" src="' + pic + '" alt="" data-fb=""></button>';
   }
 
   return {
@@ -1733,16 +1852,13 @@ Demos.spawns = (function () {
       /* Discord keeps a forum by its latest activity, pinned post first. */
       var shown = SPAWNS.filter(function (s) { return !st.filter || held(s) === (st.filter === 'claimed'); })
         .sort(function (x, y) { return touched(x) - touched(y); });
-      var list = (st.filter ? '' : row('board',
-          '<span class="pt">' + PIN + md('📅 Respawn Claims', 0) + '</span>' +
-          '<span class="pv"><b>Violent Bot</b>: Type a code to claim a spawn right now</span>' + footHTML(40 * 1440),
-          'assets/img/demo/respawn-codes.webp', true)) +
-        shown.map(function (s) {
-          var c = SpawnState.get(s.code);
-          return row(s.code, pillsHTML([tagOf(s)]) + '<span class="pt">' + title(s) + '</span>' +
-            '<span class="pv"><b>Violent Bot</b>: ' + (held(s) ? 'Claimed by ' + esc(CHARS_OF[c.who]) + ' (' + esc(c.who) + ')' : 'Free') + '</span>' +
-            footHTML(touched(s)), creatureImg(s.creature));
-        }).join('');
+      function posts(list) {
+        return list.map(function (s) { return row(s.code, pillsHTML([tagOf(s)]), title(s), touched(s), creatureImg(s.creature)); }).join('');
+      }
+      var older = shown.filter(function (s) { return touched(s) >= 1440; });
+      var list = (st.filter ? '' : row('board', PIN, emo('📅 Respawn Claims'), 40 * 1440, 'assets/img/demo/respawn-codes.webp', true)) +
+        posts(shown.filter(function (s) { return touched(s) < 1440; })) +
+        (older.length ? '<div class="fr-older">Older Posts</div>' + posts(older) : '');
       return forumHTML({ id: 'spawns', filter: st.filter, tags: [['free', '🟢 Free'], ['claimed', '🔴 Claimed']],
                          list: '<div class="fr-list">' + list + '</div>', panel: panel() });
     },
@@ -1790,10 +1906,7 @@ Demos.raids = (function () {
 
   function label(t) { return '-# **' + t.toUpperCase() + '**'; }
   function bullet(name, when) { return '• [' + name + '](#features)' + (when ? ' ' + when : ''); }
-  function hhmm(ago) {
-    var d = new Date(Date.now() - ago * 1000);
-    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-  }
+  function hhmm(ago) { return '<t:-' + ago + ':t>'; }
 
   /* raidtypes.json 229, once it had run its course. */
   function finished() {
@@ -1956,13 +2069,15 @@ Demos.bosses = (function () {
 
   function gallery() {
     var shown = ordered().filter(function (b) { return !st.filter || tagsOf(b).indexOf(TAGS[st.filter] || st.filter) >= 0; });
-    function card(key, pic, title, tags, mins) {
-      return '<button type="button" class="bt" data-post="' + key + '" aria-expanded="' + (st.open === key) + '">' + pic +
-             '<div class="meta"><div class="ttl">' + title + '</div>' + (tags ? pillsHTML(tags) : '') + footHTML(mins, 1) + '</div></button>';
+    function card(key, pic, title, tags, said) {
+      return '<button type="button" class="bt" data-post="' + key + '" aria-expanded="' + (st.open === key) + '">' +
+             '<span class="by"><b>Violent Bot</b>Posted 30d ago</span><span class="ttl">' + title + '</span>' +
+             '<span class="media">' + pic + (tags ? pillsHTML(tags) : '') + '</span>' +
+             '<span class="fr-foot">' + di('bubble') + said + '</span></button>';
     }
     return '<div class="bt-grid">' +
-      (st.filter ? '' : card('pinned', DASH_TILE, PIN + '🐲 Boss Check System', null, saveAgo)) +
-      shown.map(function (b) { return card(String(LIST.indexOf(b)), tile(b), esc(b.n), tagsOf(b), activity(b)); }).join('') + '</div>';
+      (st.filter ? '' : card('pinned', DASH_TILE, emo('🐲 Boss Check System') + PIN, null, 0)) +
+      shown.map(function (b) { return card(String(LIST.indexOf(b)), tile(b), esc(b.n), tagsOf(b), 1); }).join('') + '</div>';
   }
 
   /* BossForumCards.post, then .info: the tile's card, and under it where
@@ -2001,7 +2116,7 @@ Demos.bosses = (function () {
     ]);
     var msgs = [
       { ago: 30 * 86400, edited: true, v2: [head] },
-      { ago: 30 * 86400, join: true, edited: true, v2: [{ t: 'card', accent: EDGE[band], items: items }, { t: 'row', buttons: buttons }] }
+      { ago: activity(b) * 60, edited: true, v2: [{ t: 'card', accent: EDGE[band], items: items }, { t: 'row', buttons: buttons }] }
     ];
     if (st.reply) {
       var reply = st.reply(b, i);
@@ -2040,7 +2155,7 @@ Demos.bosses = (function () {
         return row(b) + ' · **' + b.odds + '%**' + (b.mwc ? ' · 🌐 ' + b.mwc : '');
       }).join('\n');
     }
-    return panelHTML('🐲 Boss Check System', [], [{ ago: 30 * 86400, edited: true, v2: [
+    return panelHTML(emo('🐲 Boss Check System'), [], [{ ago: 30 * 86400, edited: true, v2: [
       { t: 'card', accent: C.purple, items: [
         { t: 'sec', side: '<div class="tn">' + DASH_TILE + '</div>',
           md: '### Bosses Due\n<:ybe:> **' + WORLD + '**\n' + (found.length
@@ -2162,10 +2277,10 @@ var Shell = (function () {
 
   function sidebar() {
     el.chans.innerHTML = visibleChannels().map(function (x) {
-      if (typeof x !== 'string') return '<div class="dc-cat"><span>' + esc(x.cat()) + '</span>' + CARET + '</div>';
+      if (typeof x !== 'string') return '<div class="dc-cat"><span>' + emo(x.cat()) + '</span>' + CARET + '</div>';
       var u = unread[x];
       return '<button type="button" class="dc-chan' + (u ? ' unread' : '') + '" data-id="' + x + '" aria-current="' + (x === active) + '">' +
-               iconFor(x) + '<span class="nm">' + esc(chanName(x)) + '</span>' +
+               iconFor(x) + '<span class="nm">' + emo(chanName(x)) + '</span>' +
                (u && u.pings ? '<span class="ping" aria-label="' + u.pings + ' mentions">' + u.pings + '</span>' : '') +
              '</button>';
     }).join('');
@@ -2241,19 +2356,29 @@ var Shell = (function () {
     if (d.forum) {
       if (d.isOpen()) el.main.setAttribute('data-post', 'open'); else el.main.removeAttribute('data-post');
       el.feed.innerHTML = d.build();
+      fitTags();
     } else {
       el.main.removeAttribute('data-post');
-      el.name.textContent = chanName(active);
+      el.name.innerHTML = emo(chanName(active));
       el.topic.textContent = CH[active].topic;
       el.hash.innerHTML = iconFor(active);
       el.compose.className = 'dc-compose' + (CH[active].open ? ' open' : '');
-      el.compose.querySelector('span').textContent = CH[active].open
-        ? 'Message #' + chanName(active) : 'You do not have permission to send messages in this channel.';
+      el.compose.querySelector('span').innerHTML = CH[active].open
+        ? 'Message #' + emo(chanName(active)) : 'You do not have permission to send messages in this channel.';
       if (active === 'allies' || active === 'enemies' || active === 'neutrals') Demos.online.setView(active);
       var msgs = d.build();
       el.feed.innerHTML = msgs && msgs.length ? messagesHTML(msgs, flash) : d.empty();
     }
     fallbacks();
+  }
+
+  /* Discord shows the tags that fit on one line, then All. */
+  function fitTags() {
+    var bar = el.feed.querySelector('.fr-bar');
+    if (!bar) return;
+    var tags = [].slice.call(bar.querySelectorAll('.fr-tag'));
+    tags.forEach(function (t) { t.hidden = false; });
+    while (tags.length && bar.scrollWidth > bar.clientWidth) tags.pop().hidden = true;
   }
 
   function fallbacks() {
@@ -2372,15 +2497,21 @@ var Shell = (function () {
     close();
     el.over.innerHTML = '<div class="dc-modal"><div class="dc-form" role="dialog" aria-label="' + esc(f.title) + '">' +
       '<header><img src="' + AVATAR + '" alt="">' + esc(f.title) + '<button type="button" data-close aria-label="Close">' + ic('x') + '</button></header>' +
-      '<div class="b"><label>Screenshot<small>A picture from your computer.</small><span class="drop">' + ic('upload') + 'Drop a file here or browse</span></label>' +
+      '<div class="b">' + (f.fields ? f.fields.map(function (x) {
+        return '<label>' + esc(x.label) + '<b>*</b><small>' + esc(x.help) + '</small><input type="text" data-field maxlength="' + x.max + '" value="' + (x.value || '') +
+               '" placeholder="' + (x.placeholder || '') + '"></label>';
+      }).join('') + '</div>' : '<label>Screenshot<small>A picture from your computer.</small><span class="drop">' + ic('upload') + 'Drop a file here or browse</span></label>' +
       "<label>Or a clip's link<small>On Medal, Twitch, Kick or YouTube.</small><input type=\"text\" placeholder=\"https://…\"></label>" +
-      '<div class="sub">🎬 A Discord clip: share it to my DMs in the next 5 minutes.</div></div>' +
+      '<div class="sub">🎬 A Discord clip: share it to my DMs in the next 5 minutes.</div></div>') +
       '<footer><button type="button" class="dc-btn secondary" data-close>Cancel</button>' +
       '<button type="button" class="dc-btn primary" data-act="' + f.act + '">Submit</button></footer></div></div>';
+    var first = el.over.querySelector('[data-field]');
+    if (first) first.focus({ preventScroll: true });
   }
 
   function act(a) {
-    var d = demoFor(active), done = d.act && d.act(a);
+    var said = [].map.call(el.over.querySelectorAll('[data-field]'), function (x) { return x.value; });
+    var d = demoFor(active), done = d.act && d.act(a, said);
     if (!done) return false;
     close();
     if (done.form) form(done.form); else redraw(done);
@@ -2478,6 +2609,9 @@ var Shell = (function () {
         var b = ev.target.closest('[data-act]');
         if (b) act(b.dataset.act);
       });
+      el.over.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && ev.target.matches('[data-field]')) el.over.querySelector('footer [data-act]').click();
+      });
       el.over.addEventListener('mouseover', function (ev) { if (ev.target.closest('[data-apps]')) submenu(); });
       el.over.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
 
@@ -2491,6 +2625,7 @@ var Shell = (function () {
       });
 
       setInterval(murmur, 9000);
+      window.addEventListener('resize', fitTags);
 
       /* The dashboard writes to the same board this forum draws, so a
          claim made down there is a change up here. */
